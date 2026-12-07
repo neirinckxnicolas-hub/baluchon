@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Baluchon</title>
+<meta name="theme-color" content="#E0623F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Baluchon">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#F5F2EC; --card:#FFFFFF; --card2:#FBF9F5; --ink:#1E2430; --muted:#6B7280; --line:#E9E3D9;
+  --accent:#E0623F; --accent-ink:#FFFFFF; --accent-soft:#FBE4DA;
+  --s1:#257de0; --s2:#f47230;
+  --shadow:0 1px 2px rgba(30,36,48,.06),0 6px 18px rgba(30,36,48,.06);
+  --r:18px;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#14161B; --card:#1F2229; --card2:#252932; --ink:#ECEDEF; --muted:#9AA1AC; --line:#30343D;
+    --accent:#F07A55; --accent-ink:#1A0E0A; --accent-soft:#3B2720;
+    --s1:#338ced; --s2:#e76624;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;padding-top:var(--safe-t)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+input,select{font:inherit;color:var(--ink)}
+.num{font-variant-numeric:tabular-nums}
+#main{padding:12px 16px calc(110px + var(--safe-b));max-width:560px;margin:0 auto}
+
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 14px}
+.trip-btn{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:750;letter-spacing:-.02em;min-height:44px}
+.trip-btn .em{font-size:26px}
+.trip-btn .chev{font-size:14px;color:var(--muted);margin-left:2px}
+.h1{font-size:28px;font-weight:780;letter-spacing:-.02em;margin:10px 0 14px}
+
+/* cards */
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.hero{background:var(--accent);color:var(--accent-ink);border-radius:22px;padding:18px 18px 16px;margin-bottom:16px}
+.hero .lbl{font-size:13px;opacity:.85;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.hero .big{font-size:40px;font-weight:800;letter-spacing:-.03em;margin:2px 0 12px}
+.hero .row{display:flex;gap:10px}
+.hero .kpi{flex:1;background:rgba(255,255,255,.16);border-radius:14px;padding:8px 10px}
+.hero .kpi b{display:block;font-size:17px}
+.hero .kpi span{font-size:12px;opacity:.85}
+.today{margin-top:12px;font-size:13px}
+.bar{height:8px;border-radius:8px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:8px;background:#fff}
+.hint{font-size:12px;opacity:.85;margin-top:4px}
+
+/* expense list */
+.day{display:flex;justify-content:space-between;align-items:baseline;margin:18px 4px 6px;font-size:14px;color:var(--muted);font-weight:650}
+.day b{color:var(--ink)}
+.list{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding:11px 14px;width:100%;text-align:left;min-height:60px}
+.item+.item{border-top:1px solid var(--line)}
+.ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none}
+.item .mid{flex:1;min-width:0}
+.item .t{font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .s{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .amt{text-align:right;flex:none}
+.item .amt b{display:block;font-weight:700}
+.item .amt span{font-size:12px;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:40px 20px}
+.empty .e{font-size:44px;margin-bottom:8px}
+
+/* fab + nav */
+.fab{position:fixed;right:20px;bottom:calc(84px + var(--safe-b));width:60px;height:60px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:32px;font-weight:400;box-shadow:0 8px 22px rgba(224,98,63,.4);display:grid;place-items:center;z-index:20}
+nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 6px calc(6px + var(--safe-b));z-index:10}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--muted);padding:4px 0;min-height:48px}
+nav button .ni{font-size:21px;filter:grayscale(1);opacity:.7}
+nav button.on{color:var(--accent)}
+nav button.on .ni{filter:none;opacity:1}
+
+/* sheet */
+#sheet{position:fixed;inset:0;z-index:50;display:none}
+#sheet.open{display:block}
+#sheet .bd{position:absolute;inset:0;background:rgba(10,12,16,.42);animation:fade .2s}
+#sheet .pn{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:8px 16px calc(20px + var(--safe-b));animation:up .25s cubic-bezier(.2,.8,.2,1);max-width:560px;margin:0 auto;overscroll-behavior:contain}
+.grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:4px auto 10px}
+.sh-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sh-head h2{font-size:20px;margin:0;letter-spacing:-.01em}
+.x{width:36px;height:36px;border-radius:50%;background:var(--card);font-size:18px;color:var(--muted)}
+@keyframes up{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}}
+
+/* form */
+.amt-row{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:var(--r);padding:10px 12px;box-shadow:var(--shadow)}
+.cur-btn{display:flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-weight:700;flex:none;min-height:44px}
+.amt-in{flex:1;min-width:0;border:0;background:none;font-size:34px;font-weight:780;text-align:right;outline:none;letter-spacing:-.02em}
+.conv{font-size:13px;color:var(--muted);margin:8px 4px 4px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.link{color:var(--accent);font-weight:650;font-size:13px;min-height:32px}
+.lbl2{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:16px 4px 8px}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cat{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border-radius:14px;font-size:11.5px;font-weight:600;text-align:center;line-height:1.15;border:2px solid transparent;background:var(--card)}
+.cat .ic{width:38px;height:38px;font-size:19px}
+.cat.on{border-color:var(--accent);background:var(--accent-soft)}
+.field{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);padding:6px 14px;min-height:52px;width:100%;text-align:left}
+.group{border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);margin-top:10px}
+.group .field+.field{border-top:1px solid var(--line)}
+.field label,.field .fl{font-weight:600;flex:none}
+.field input[type=text],.field input[type=date],.field input[type=number],.field select,.field input:not([type]){border:0;background:none;text-align:right;outline:none;min-width:0;flex:1;font-size:16px;padding:6px 0}
+.field .val{color:var(--muted);text-align:right}
+.seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{padding:8px 12px;border-radius:9px;font-weight:650;font-size:14px;min-height:38px}
+.seg button.on{background:var(--card);box-shadow:var(--shadow);color:var(--accent)}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:34px;height:34px;border-radius:50%;background:var(--card2);border:1px solid var(--line);font-size:18px;font-weight:700}
+.sw{position:relative;width:51px;height:31px;flex:none}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw span{position:absolute;inset:0;border-radius:31px;background:var(--line);transition:.2s}
+.sw span:before{content:"";position:absolute;width:27px;height:27px;left:2px;top:2px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+.sw input:checked+span{background:var(--accent)}
+.sw input:checked+span:before{transform:translateX(20px)}
+.small{font-size:12.5px;color:var(--muted);margin:6px 4px 0;line-height:1.4}
+.btn{display:block;width:100%;background:var(--accent);color:var(--accent-ink);font-weight:750;font-size:17px;border-radius:16px;padding:15px;margin-top:16px;min-height:52px}
+.btn.ghost{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.btn.danger{background:none;color:#D13B3B;font-weight:650;margin-top:6px}
+.btn.danger.arm{background:#D13B3B;color:#fff}
+.rate-edit{display:flex;gap:8px;align-items:center;margin:6px 4px}
+.rate-edit input{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;font-size:16px}
+
+/* pickers */
+.search{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 14px;font-size:16px;outline:none;margin-bottom:10px}
+.pick{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 14px;background:var(--card);min-height:52px}
+.pick+.pick{border-top:1px solid var(--line)}
+.pick .f{font-size:22px;width:30px;text-align:center}
+.pick .c{font-weight:700;width:46px}
+.pick .n{flex:1;color:var(--muted);font-size:14px}
+.pick.on{background:var(--accent-soft)}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatch{width:36px;height:36px;border-radius:50%;border:3px solid transparent}
+.swatch.on{border-color:var(--ink)}
+.emojis{display:flex;flex-wrap:wrap;gap:6px}
+.emojis button{width:42px;height:42px;border-radius:12px;background:var(--card);font-size:22px}
+.emojis button.on{background:var(--accent-soft);outline:2px solid var(--accent)}
+
+/* stats */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.kpis .card{margin:0;padding:12px 14px}
+.kpis b{display:block;font-size:22px;letter-spacing:-.02em}
+.kpis span{font-size:12.5px;color:var(--muted);font-weight:600}
+.ctitle{font-weight:750;font-size:16px;margin:0 0 2px}
+.csub{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.chart-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}
+.chart-scroll svg{display:block}
+.readout{font-size:14px;margin-bottom:6px;min-height:20px}
+.readout b{font-size:16px}
+.hrow{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:7px 0}
+.hrow .em{font-size:20px;text-align:center}
+.hrow .nm{font-size:14px;font-weight:620;display:flex;justify-content:space-between;gap:8px}
+.hrow .nm span{color:var(--muted);font-weight:500}
+.hrow .tr{height:8px;border-radius:8px;background:var(--card2);margin-top:5px;overflow:hidden}
+.hrow .tr i{display:block;height:100%;border-radius:0 4px 4px 0}
+.hrow .v{font-weight:700;font-size:14px;text-align:right}
+.split{display:flex;height:14px;gap:2px;border-radius:4px;overflow:hidden;margin:6px 0 10px}
+.split i{display:block;height:100%}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.leg span{display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* trips */
+.trip{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+.trip .em{font-size:30px;width:44px;height:44px;display:grid;place-items:center;background:var(--card2);border-radius:14px}
+.trip .mid{flex:1;min-width:0}
+.trip .t{font-weight:700;font-size:17px}
+.trip .s{font-size:13px;color:var(--muted)}
+.trip .v{text-align:right}
+.trip .v b{display:block}
+.trip .v span{font-size:12px;color:var(--muted)}
+.trip.cur{outline:2px solid var(--accent)}
+
+/* settings */
+.set-sec{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:22px 4px 8px}
+.set-btn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;background:var(--card);min-height:54px}
+.set-btn+.set-btn{border-top:1px solid var(--line)}
+.set-btn .em{font-size:20px;width:26px;text-align:center}
+.set-btn .mid{flex:1}
+.set-btn .mid small{display:block;color:var(--muted);font-size:12.5px}
+.set-btn .chev{color:var(--muted)}
+
+#toast{position:fixed;left:50%;bottom:calc(160px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:600;font-size:14px;opacity:0;transition:.25s;z-index:80;pointer-events:none;max-width:88vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.sync-pill{font-size:12.5px;font-weight:650;color:var(--muted);background:var(--card);border-radius:20px;padding:6px 11px;box-shadow:var(--shadow);min-height:34px;white-space:nowrap;flex:none}
+.code-box{font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all;background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:12px;margin:8px 0;user-select:all;-webkit-user-select:all}
+.steps{margin:0;padding-left:20px;font-size:14px;line-height:1.5}
+.steps li{margin-bottom:8px}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;background:var(--card2);color:var(--muted);margin-left:4px;vertical-align:1px}
+</style>
+</head>
+<body>
+<div id="main"></div>
+<button class="fab" id="fab" aria-label="Ajouter une dépense">+</button>
+<nav id="nav">
+  <button data-tab="list"><span class="ni">🧾</span>Dépenses</button>
+  <button data-tab="stats"><span class="ni">📊</span>Stats</button>
+  <button data-tab="trips"><span class="ni">🗺️</span>Carnets</button>
+  <button data-tab="settings"><span class="ni">⚙️</span>Réglages</button>
+</nav>
+<div id="sheet"><div class="bd"></div><div class="pn"></div></div>
+<div id="toast"></div>
+<input type="file" id="file-in" accept=".json,application/json,text/plain" hidden>
+
+<script>
+'use strict';
+/* =========================================================
+   Baluchon — dépenses de voyage, 100 % hors ligne.
+   Données : localStorage du téléphone. Synchro : échange de fichier.
+   ========================================================= */
+
+// ---------- Devises : [code, nom, drapeau, décimales, taux approx. pour 1 €]
+const CURS = [
+ ['EUR','Euro','🇪🇺',2,1],['USD','Dollar américain','🇺🇸',2,1.16],['KHR','Riel cambodgien','🇰🇭',0,4650],
+ ['LAK','Kip laotien','🇱🇦',0,25000],['THB','Baht thaïlandais','🇹🇭',2,37.5],['VND','Dong vietnamien','🇻🇳',0,30500],
+ ['IDR','Roupie indonésienne','🇮🇩',0,19000],['MYR','Ringgit malaisien','🇲🇾',2,4.9],['SGD','Dollar de Singapour','🇸🇬',2,1.5],
+ ['PHP','Peso philippin','🇵🇭',2,66],['MMK','Kyat birman','🇲🇲',0,2440],['JPY','Yen japonais','🇯🇵',0,172],
+ ['KRW','Won sud-coréen','🇰🇷',0,1600],['CNY','Yuan chinois','🇨🇳',2,8.3],['HKD','Dollar de Hong Kong','🇭🇰',2,9.1],
+ ['TWD','Dollar taïwanais','🇹🇼',0,34.5],['INR','Roupie indienne','🇮🇳',0,101],['LKR','Roupie srilankaise','🇱🇰',0,350],
+ ['NPR','Roupie népalaise','🇳🇵',0,162],['AUD','Dollar australien','🇦🇺',2,1.78],['NZD','Dollar néo-zélandais','🇳🇿',2,1.95],
+ ['FJD','Dollar fidjien','🇫🇯',2,2.6],['GBP','Livre sterling','🇬🇧',2,0.86],['CHF','Franc suisse','🇨🇭',2,0.93],
+ ['CAD','Dollar canadien','🇨🇦',2,1.6],['MXN','Peso mexicain','🇲🇽',2,21.5],['BRL','Réal brésilien','🇧🇷',2,6.3],
+ ['ARS','Peso argentin','🇦🇷',0,1500],['CLP','Peso chilien','🇨🇱',0,1110],['PEN','Sol péruvien','🇵🇪',2,4.1],
+ ['COP','Peso colombien','🇨🇴',0,4600],['BOB','Boliviano','🇧🇴',2,8],['CRC','Colón costaricien','🇨🇷',0,585],
+ ['GTQ','Quetzal','🇬🇹',2,8.9],['ZAR','Rand sud-africain','🇿🇦',2,20.5],['MAD','Dirham marocain','🇲🇦',2,10.5],
+ ['EGP','Livre égyptienne','🇪🇬',2,56],['TRY','Livre turque','🇹🇷',2,47],['AED','Dirham des Émirats','🇦🇪',2,4.26],
+ ['KES','Shilling kényan','🇰🇪',0,150],['TZS','Shilling tanzanien','🇹🇿',0,2900],['NOK','Couronne norvégienne','🇳🇴',2,11.7],
+ ['SEK','Couronne suédoise','🇸🇪',2,11],['DKK','Couronne danoise','🇩🇰',2,7.46],['ISK','Couronne islandaise','🇮🇸',0,143],
+ ['PLN','Zloty polonais','🇵🇱',2,4.25],['CZK','Couronne tchèque','🇨🇿',2,24.5],['HUF','Forint hongrois','🇭🇺',0,395]
+];
+const CUR = {}; CURS.forEach(([c,n,f,d,r])=>CUR[c]={c,n,f,d,r});
+
+const COLORS = ['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#ec4647','#8a6d52','#5b6b7f'];
+const EMOJIS = ['🛏️','🍜','🛒','☕','🛺','✈️','🎟️','🏛️','🛍️','💊','🛂','📶','🧺','🙏','🧸','📦','🍺','🍦','🚕','⛴️','🚌','🏨','🎁','💆','🏊','🐘','📚','💧','🧴','💸','🏥','⛽','🎢','🥾','📸','🍕'];
+const TRIP_EMOJIS = ['🇰🇭','🇱🇦','🇹🇭','🇻🇳','🇮🇩','🇲🇾','🇯🇵','🇦🇺','🇳🇿','🇫🇯','🇵🇪','🇨🇱','🇦🇷','🇲🇽','🇺🇸','🇧🇪','✈️','🌍','🎒','🏝️'];
+
+const SEED_CATS = [
+ ['hebergement','Hébergement','🛏️',0],['restos','Restaurants','🍜',1],['courses','Courses','🛒',2],
+ ['snacks','Cafés & snacks','☕',3],['transport','Transport','🛺',4],['vols','Vols','✈️',6],
+ ['activites','Activités','🎟️',5],['culture','Visites & culture','🏛️',7],['shopping','Shopping','🛍️',1],
+ ['sante','Santé','💊',7],['visa','Visa & admin','🛂',9],['telecom','Téléphone & internet','📶',0],
+ ['laverie','Laverie','🧺',2],['pourboires','Pourboires & dons','🙏',3],['enfants','Enfants','🧸',4],['divers','Divers','📦',9]
+];
+
+// ---------- Utilitaires
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const now = () => Date.now();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => isoDate(new Date());
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d, 12); };
+const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate()+n); return isoDate(d); };
+const diffDays = (a, b) => Math.round((parseD(b) - parseD(a)) / 864e5);
+const parseNum = s => { const v = parseFloat(String(s).replace(/\s/g,'').replace(',', '.')); return isFinite(v) ? v : NaN; };
+
+function fmt(v, cur='EUR', dec) {
+  const d = dec ?? (CUR[cur] ? CUR[cur].d : 2);
+  try { return new Intl.NumberFormat('fr-BE', {style:'currency', currency:cur, currencyDisplay:'narrowSymbol', minimumFractionDigits:d, maximumFractionDigits:d}).format(v); }
+  catch(e) { return v.toFixed(d) + ' ' + cur; }
+}
+const eur = (v, d) => fmt(v, 'EUR', d ?? (Math.abs(v) >= 1000 ? 0 : 2));
+const fmtN = (v, d=2) => new Intl.NumberFormat('fr-BE', {maximumFractionDigits:d}).format(v);
+function dayLabel(s) {
+  const t = today();
+  if (s === t) return "Aujourd'hui";
+  if (s === addDays(t, -1)) return 'Hier';
+  const l = parseD(s).toLocaleDateString('fr-BE', {weekday:'long', day:'numeric', month:'long'});
+  return l.charAt(0).toUpperCase() + l.slice(1);
+}
+const shortDate = s => parseD(s).toLocaleDateString('fr-BE', {day:'numeric', month:'short'});
+
+// ---------- Stockage
+const KEY = 'baluchon-data-v1', PKEY = 'baluchon-prefs-v1';
+function seed() {
+  const d = {v:1, trips:{}, expenses:{}, categories:{}, rates:{}};
+  SEED_CATS.forEach(([id,n,e,c], i) => d.categories['cat-'+id] = {id:'cat-'+id, name:n, emoji:e, color:COLORS[c], order:i, updatedAt:1});
+  d.trips['trip-cambodge'] = {id:'trip-cambodge', name:'Cambodge', emoji:'🇰🇭', cur:'USD', start:'', end:'', budget:0, noDaily:false, order:0, updatedAt:1};
+  d.trips['trip-gros-frais'] = {id:'trip-gros-frais', name:'Gros frais', emoji:'✈️', cur:'EUR', start:'', end:'', budget:0, noDaily:true, order:1, updatedAt:1};
+  return d;
+}
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v === 1) return d; } catch(e) {}
+  return seed();
+}
+let D = load();
+let P = (() => { try { return JSON.parse(localStorage.getItem(PKEY)) || {}; } catch(e) { return {}; } })();
+P.trip = P.trip || 'trip-cambodge'; P.recent = P.recent || []; P.lastCur = P.lastCur || {}; P.pay = P.pay || 'cash';
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(D)); localStorage.setItem(PKEY, JSON.stringify(P)); }
+  catch(e) { toast('⚠️ Impossible d\'enregistrer sur ce téléphone'); }
+}
+save();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
+const alive = o => Object.values(o).filter(r => !r.deleted);
+const trips = () => alive(D.trips).sort((a,b) => (a.order??0)-(b.order??0) || a.name.localeCompare(b.name));
+const cats = () => alive(D.categories).sort((a,b) => (a.order??0)-(b.order??0));
+const cat = id => D.categories[id] || {name:'Sans catégorie', emoji:'❔', color:'#9aa1ac'};
+const trip = id => D.trips[id];
+D.dirty = D.dirty || {};
+function markDirty(col, id) { D.dirty[col + '/' + id] = 1; }
+function put(col, rec) { rec.updatedAt = now(); D[col][rec.id] = rec; markDirty(col, rec.id); save(); scheduleSync(); }
+function rateOf(c) { if (c === 'EUR') return 1; const r = D.rates[c]; return (r && r.r) || (CUR[c] ? CUR[c].r : 1); }
+function curTrip() { const t = trip(P.trip); return (P.trip === 'all' || (t && !t.deleted)) ? P.trip : (trips()[0]?.id || 'all'); }
+
+// ---------- Taux de change (mis à jour quand il y a du réseau)
+async function refreshRates(manual) {
+  if (!navigator.onLine) { if (manual) toast('Pas de réseau : taux gardés en mémoire'); return; }
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 8000);
+    const res = await fetch('https://open.er-api.com/v6/latest/EUR', {signal: ctl.signal, cache:'no-store'});
+    clearTimeout(tm);
+    const j = await res.json();
+    if (j && j.rates) {
+      const t = now();
+      for (const c in CUR) if (j.rates[c] && !(D.rates[c] && D.rates[c].manual)) D.rates[c] = {r:j.rates[c], t};
+      D.ratesAt = t; save();
+      if (manual) { toast('Taux de change mis à jour ✓'); render(); }
+    }
+  } catch(e) { if (manual) toast('Mise à jour des taux impossible'); }
+}
+
+// ---------- Calculs
+function scopeExps(scope) {
+  return alive(D.expenses).filter(e => {
+    const t = trip(e.trip); if (!t || t.deleted) return false;
+    return scope === 'all' || e.trip === scope;
+  });
+}
+function stats(scope) {
+  const ex = scopeExps(scope);
+  const t = scope === 'all' ? null : trip(scope);
+  const total = ex.reduce((s,e) => s + e.eur, 0);
+  const daily = ex.filter(e => !e.noDaily && !trip(e.trip).noDaily);
+  const td = today();
+  let start, end;
+  if (t) {
+    start = t.start || daily.reduce((m,e) => e.date < m ? e.date : m, td);
+    end = t.end && t.end < td ? t.end : td;
+  } else {
+    const starts = trips().filter(x => !x.noDaily).map(x => x.start || daily.filter(e => e.trip === x.id).reduce((m,e) => e.date < m ? e.date : m, td));
+    start = starts.length ? starts.reduce((a,b) => a < b ? a : b) : td;
+    end = td;
+  }
+  if (end < start) end = start;
+  const days = diffDays(start, end) + 1;
+  const alloc = {};
+  daily.forEach(e => { const n = Math.max(1, e.days || 1); for (let i=0;i<n;i++) { const k = addDays(e.date, i); alloc[k] = (alloc[k]||0) + e.eur/n; } });
+  let inRange = 0; for (const k in alloc) if (k >= start && k <= end) inRange += alloc[k];
+  const hasDaily = daily.length > 0 && !(t && t.noDaily);
+  const byCat = {}, byPay = {cash:0, card:0}, byTrip = {};
+  ex.forEach(e => { byCat[e.cat] = (byCat[e.cat]||0) + e.eur; byPay[e.pay==='card'?'card':'cash'] += e.eur; byTrip[e.trip] = (byTrip[e.trip]||0) + e.eur; });
+  return {ex, total, start, end, days, alloc, avg: hasDaily ? inRange/days : 0, hasDaily, budget: t ? +t.budget || 0 : 0, byCat, byPay, byTrip, todaySpent: alloc[td] || 0};
+}
+
+// ---------- UI état
+let tab = 'list';
+function setTab(t) { tab = t; render(); window.scrollTo(0,0); }
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+$('#fab').onclick = () => openExpense();
+
+let toastT;
+function toast(m) { const el = $('#toast'); el.textContent = m; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2400); }
+
+function render() {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#fab').style.display = (tab === 'list' || tab === 'stats') ? '' : 'none';
+  const m = $('#main');
+  if (tab === 'list') m.innerHTML = viewList();
+  else if (tab === 'stats') m.innerHTML = viewStats();
+  else if (tab === 'trips') m.innerHTML = viewTrips();
+  else m.innerHTML = viewSettings();
+  bind(m);
+}
+function bind(root) {
+  root.querySelectorAll('[data-act]').forEach(el => el.onclick = ev => ACT[el.dataset.act](el.dataset.id, el, ev));
+}
+const ACT = {
+  switchTrip: () => openTripSwitch(),
+  editExp: id => openExpense(id),
+  editTrip: id => openTrip(id),
+  newTrip: () => openTrip(),
+  goTrip: id => { P.trip = id; save(); setTab('list'); },
+  editCat: id => openCat(id),
+  newCat: () => openCat(),
+  rates: () => openRates(),
+  syncOut: () => exportSync(),
+  syncIn: () => $('#file-in').click(),
+  csv: () => exportCSV(),
+  help: () => openHelp(),
+  syncNow: () => syncNow(true),
+  syncSetup: () => openSyncSetup(),
+  bar: (id, el) => { const r = $('#readout'); if (r) r.innerHTML = el.dataset.tip; document.querySelectorAll('.dbar').forEach(b => b.setAttribute('opacity', b === el ? '1' : '.55')); },
+};
+
+function topBar() {
+  const s = curTrip(); const t = trip(s);
+  const label = s === 'all' ? '🌍 <span>Tous les carnets</span>' : `<span class="em">${esc(t.emoji)}</span><span>${esc(t.name)}</span>`;
+  return `<div class="top"><button class="trip-btn" data-act="switchTrip">${label}<span class="chev">▼</span></button>${syncCfg() ? `<button class="sync-pill" id="sync-pill" data-act="syncNow">${syncLabel()}</button>` : ''}</div>`;
+}
+
+// ---------- Vue : dépenses
+function viewList() {
+  const s = curTrip(); const st = stats(s); const t = trip(s);
+  let h = topBar();
+  h += `<div class="hero"><div class="lbl">Total dépensé</div><div class="big num">${eur(st.total)}</div><div class="row">`;
+  if (st.hasDaily) {
+    h += `<div class="kpi"><b class="num">${eur(st.avg)}</b><span>par jour</span></div>`;
+    h += `<div class="kpi"><b class="num">${st.days}</b><span>jour${st.days>1?'s':''}</span></div>`;
+    if (st.budget) h += `<div class="kpi"><b class="num">${eur(st.budget,0)}</b><span>budget / jour</span></div>`;
+  } else {
+    h += `<div class="kpi"><b class="num">${st.ex.length}</b><span>dépense${st.ex.length>1?'s':''}</span></div>`;
+    if (t && t.noDaily) h += `<div class="kpi"><b>Hors moyenne</b><span>pas compté par jour</span></div>`;
+  }
+  h += `</div>`;
+  if (st.budget && st.hasDaily) {
+    const p = Math.min(100, st.todaySpent / st.budget * 100); const left = st.budget - st.todaySpent;
+    h += `<div class="today">Aujourd'hui : <b class="num">${eur(st.todaySpent)}</b> sur ${eur(st.budget,0)}<div class="bar"><i style="width:${p}%"></i></div>`;
+    h += `<div class="hint">${left >= 0 ? `Encore ${eur(left)} disponibles aujourd'hui` : `${eur(-left)} au-dessus du budget aujourd'hui`}</div></div>`;
+    const diff = (st.budget - st.avg) * st.days;
+    h += `<div class="hint" style="margin-top:6px">${diff >= 0 ? `Sur tout le carnet : ${eur(diff)} d'économisés par rapport au budget` : `Sur tout le carnet : ${eur(-diff)} au-dessus du budget`}</div>`;
+  }
+  h += `</div>`;
+  if (!st.ex.length) {
+    h += `<div class="empty"><div class="e">🎒</div><b>Aucune dépense pour l'instant</b><br>Touche le bouton <b>+</b> pour encoder la première.</div>`;
+    return h;
+  }
+  const groups = {};
+  st.ex.forEach(e => (groups[e.date] = groups[e.date] || []).push(e));
+  Object.keys(groups).sort().reverse().forEach(d => {
+    const list = groups[d].sort((a,b) => (b.createdAt||b.updatedAt) - (a.createdAt||a.updatedAt));
+    const tot = list.reduce((s,e) => s + e.eur, 0);
+    h += `<div class="day"><span>${dayLabel(d)}</span><b class="num">${eur(tot)}</b></div><div class="list">`;
+    list.forEach(e => h += itemRow(e, s === 'all'));
+    h += `</div>`;
+  });
+  return h;
+}
+function itemRow(e, showTrip) {
+  const c = cat(e.cat); const t = trip(e.trip);
+  const sub = [showTrip ? `${t.emoji} ${t.name}` : c.name, e.pay === 'card' ? '💳 Carte' : '💵 Cash'];
+  if (e.days > 1) sub.push(`÷ ${e.days} j`);
+  if (e.noDaily) sub.push('hors moy.');
+  return `<button class="item" data-act="editExp" data-id="${esc(e.id)}">
+    <span class="ic" style="background:${esc(c.color)}26">${esc(c.emoji)}</span>
+    <span class="mid"><div class="t">${esc(e.note || c.name)}</div><div class="s">${esc(sub.join(' · '))}</div></span>
+    <span class="amt num"><b>${e.cur === 'EUR' ? eur(e.eur) : fmt(e.amt, e.cur)}</b>${e.cur !== 'EUR' ? `<span>${eur(e.eur)}</span>` : ''}</span></button>`;
+}
+
+// ---------- Vue : stats
+function viewStats() {
+  const s = curTrip(); const st = stats(s);
+  let h = topBar();
+  if (!st.ex.length) return h + `<div class="empty"><div class="e">📊</div>Les statistiques apparaîtront dès la première dépense.</div>`;
+  h += `<div class="kpis">
+    <div class="card"><span>Total</span><b class="num">${eur(st.total)}</b></div>
+    <div class="card"><span>Moyenne par jour</span><b class="num">${st.hasDaily ? eur(st.avg) : '—'}</b></div>
+    <div class="card"><span>Jours</span><b class="num">${st.hasDaily ? st.days : '—'}</b></div>
+    <div class="card"><span>${st.budget ? 'Budget par jour' : 'Dépenses'}</span><b class="num">${st.budget ? eur(st.budget,0) : st.ex.length}</b></div>
+  </div>`;
+  if (st.hasDaily) h += dailyChart(st);
+  // catégories
+  const rows = Object.entries(st.byCat).sort((a,b) => b[1]-a[1]);
+  const max = rows[0] ? rows[0][1] : 1;
+  h += `<div class="card"><div class="ctitle">Par catégorie</div><div class="csub">Total du ${s==='all'?'tour du monde':'carnet'}, en euros</div>`;
+  rows.forEach(([id, v]) => { const c = cat(id);
+    h += `<div class="hrow"><div class="em">${esc(c.emoji)}</div><div><div class="nm">${esc(c.name)}<span class="num">${fmtN(v/st.total*100,0)} %</span></div><div class="tr"><i style="width:${v/max*100}%;background:${esc(c.color)}"></i></div></div><div class="v num">${eur(v)}</div></div>`; });
+  h += `</div>`;
+  // cash vs carte
+  const pc = st.total ? st.byPay.cash / st.total * 100 : 0;
+  h += `<div class="card"><div class="ctitle">Cash ou carte</div><div class="split">${pc>0?`<i style="width:${pc}%;background:var(--s1)"></i>`:''}${pc<100?`<i style="flex:1;background:var(--s2)"></i>`:''}</div>
+    <div class="leg"><span><i class="dot" style="background:var(--s1)"></i>💵 Cash <b class="num">${eur(st.byPay.cash)}</b> (${fmtN(pc,0)} %)</span><span><i class="dot" style="background:var(--s2)"></i>💳 Carte <b class="num">${eur(st.byPay.card)}</b> (${fmtN(100-pc,0)} %)</span></div></div>`;
+  // par carnet
+  if (s === 'all') {
+    const tr = Object.entries(st.byTrip).sort((a,b) => b[1]-a[1]); const mx = tr[0] ? tr[0][1] : 1;
+    h += `<div class="card"><div class="ctitle">Par carnet</div><div class="csub">Où part l'argent, pays par pays</div>`;
+    tr.forEach(([id,v]) => { const t = trip(id); const ts = stats(id);
+      h += `<div class="hrow"><div class="em">${esc(t.emoji)}</div><div><div class="nm">${esc(t.name)}<span class="num">${ts.hasDaily ? eur(ts.avg)+' / j' : 'hors moy.'}</span></div><div class="tr"><i style="width:${v/mx*100}%;background:var(--accent)"></i></div></div><div class="v num">${eur(v)}</div></div>`; });
+    h += `</div>`;
+  }
+  // devises utilisées
+  const byCur = {}; st.ex.forEach(e => byCur[e.cur] = (byCur[e.cur]||0) + e.amt);
+  h += `<div class="card"><div class="ctitle">Par devise</div><div class="csub">Montants payés dans chaque monnaie</div>`;
+  Object.entries(byCur).forEach(([c,v]) => h += `<div class="hrow"><div class="em">${CUR[c]?.f||'💱'}</div><div class="nm">${esc(c)}<span>${esc(CUR[c]?.n||'')}</span></div><div class="v num">${fmt(v,c)}</div></div>`);
+  h += `</div>`;
+  return h;
+}
+function dailyChart(st) {
+  const n = Math.min(st.days, 90);
+  const first = addDays(st.end, -(n-1));
+  const days = []; for (let i=0;i<n;i++) { const k = addDays(first, i); days.push([k, st.alloc[k] || 0]); }
+  const max = Math.max(st.budget || 0, ...days.map(d => d[1]), 1) * 1.1;
+  const bw = 22, gap = 6, H = 170, top = 10, bottom = 24, pl = 4;
+  const W = Math.max(pl + n*(bw+gap), 300);
+  const y = v => top + (H - top - bottom) * (1 - v/max);
+  let bars = '';
+  days.forEach(([k,v], i) => {
+    const x = pl + i*(bw+gap); const y0 = H - bottom; const y1 = y(v); const hh = y0 - y1;
+    const tip = `${esc(dayLabel(k))} : <b class="num">${eur(v)}</b>${st.budget ? (v > st.budget ? ` · ${eur(v-st.budget)} au-dessus du budget` : ` · ${eur(st.budget-v)} sous le budget`) : ''}`;
+    const r = Math.min(4, hh/2, bw/2);
+    const path = hh > 0.5 ? `M${x},${y0} V${y1+r} Q${x},${y1} ${x+r},${y1} H${x+bw-r} Q${x+bw},${y1} ${x+bw},${y1+r} V${y0} Z` : '';
+    bars += `<g class="dbar" data-act="bar" data-tip="${esc(tip)}" opacity="${k===st.end?1:.55}" style="cursor:pointer"><rect x="${x-gap/2}" y="0" width="${bw+gap}" height="${H}" fill="transparent"/>${path?`<path d="${path}" fill="var(--accent)"/>`:''}</g>`;
+    if (i % 7 === (n-1) % 7) bars += `<text x="${x+bw/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="var(--muted)">${esc(shortDate(k))}</text>`;
+  });
+  let bl = '';
+  if (st.budget) { const by = y(st.budget); bl = `<line x1="0" x2="${W}" y1="${by}" y2="${by}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>`; }
+  const last = days[days.length-1];
+  const tip0 = `${esc(dayLabel(last[0]))} : <b class="num">${eur(last[1])}</b>`;
+  return `<div class="card"><div class="ctitle">Dépenses par jour</div><div class="csub">${n < st.days ? `${n} derniers jours · ` : ''}touche une barre pour voir le détail${st.budget ? ' · pointillés = budget' : ''}</div>
+    <div class="readout" id="readout">${tip0}</div>
+    <div class="chart-scroll" id="dscroll"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dépenses par jour"><line x1="0" x2="${W}" y1="${H-bottom}" y2="${H-bottom}" stroke="var(--line)"/>${bl}${bars}</svg></div></div>`;
+}
+
+// ---------- Vue : carnets
+function viewTrips() {
+  let h = `<div class="h1">Carnets</div>`;
+  const all = stats('all');
+  h += `<button class="card trip ${curTrip()==='all'?'cur':''}" data-act="goTrip" data-id="all"><span class="em">🌍</span><span class="mid"><div class="t">Tous les carnets</div><div class="s">Vue globale du voyage</div></span><span class="v num"><b>${eur(all.total)}</b><span>${all.hasDaily ? eur(all.avg)+' / jour' : ''}</span></span></button>`;
+  trips().forEach(t => { const st = stats(t.id);
+    const dates = t.start ? `${shortDate(t.start)}${t.end ? ' → ' + shortDate(t.end) : ' → …'}` : 'Dates libres';
+    h += `<div class="card trip ${curTrip()===t.id?'cur':''}" style="padding:12px 14px"><button class="trip" data-act="goTrip" data-id="${esc(t.id)}" style="flex:1"><span class="em">${esc(t.emoji)}</span><span class="mid"><div class="t">${esc(t.name)}${t.noDaily?'<span class="pill">hors moy.</span>':''}</div><div class="s">${esc(dates)} · ${esc(t.cur)}${t.budget ? ' · budget ' + eur(+t.budget,0) + '/j' : ''}</div></span><span class="v num"><b>${eur(st.total)}</b><span>${st.hasDaily ? eur(st.avg)+' / jour' : st.ex.length + ' dép.'}</span></span></button><button class="x" style="margin-left:6px" data-act="editTrip" data-id="${esc(t.id)}" aria-label="Modifier">✎</button></div>`;
+  });
+  h += `<button class="btn" data-act="newTrip">＋ Nouveau carnet</button>`;
+  h += `<p class="small">Un carnet par pays, et un carnet « Gros frais » pour les vols, assurances, etc. Les carnets marqués « hors moyenne » ne faussent pas le budget par jour.</p>`;
+  return h;
+}
+
+// ---------- Vue : réglages
+function viewSettings() {
+  const ra = D.ratesAt ? new Date(D.ratesAt).toLocaleString('fr-BE', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : 'jamais (taux approximatifs)';
+  const sc = syncCfg();
+  const last = sc && sc.at ? new Date(sc.at).toLocaleString('fr-BE', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : 'pas encore';
+  return `<div class="h1">Réglages</div>
+  <div class="set-sec">Synchro entre nos téléphones</div>
+  <div class="group">
+    ${sc ? `<button class="set-btn" data-act="syncNow"><span class="em">☁️</span><span class="mid">Synchroniser maintenant<small>${esc(syncText())} · dernière synchro : ${esc(last)}</small></span><span class="chev">›</span></button>
+    <button class="set-btn" data-act="syncSetup"><span class="em">🔗</span><span class="mid">Code pour l'autre téléphone<small>Ou déconnecter la synchro</small></span><span class="chev">›</span></button>`
+    : `<button class="set-btn" data-act="syncSetup"><span class="em">☁️</span><span class="mid">Activer la synchro automatique<small>Vos dépenses s'échangent toutes seules dès qu'il y a du réseau</small></span><span class="chev">›</span></button>`}
+  </div>
+  <p class="small">${sc ? 'Encodez même sans réseau : tout part et arrive automatiquement quand le téléphone retrouve une connexion.' : 'Sans synchro, chaque téléphone garde ses propres dépenses (on peut quand même échanger un fichier, ci-dessous).'}</p>
+  <div class="set-sec">Fichier (sauvegarde ou échange manuel)</div>
+  <div class="group">
+    <button class="set-btn" data-act="syncOut"><span class="em">📤</span><span class="mid">Envoyer / sauvegarder mes dépenses<small>Partage un fichier par WhatsApp, AirDrop, mail…</small></span><span class="chev">›</span></button>
+    <button class="set-btn" data-act="syncIn"><span class="em">📥</span><span class="mid">Recevoir & fusionner un fichier<small>Tout est fusionné, sans doublon</small></span><span class="chev">›</span></button>
+  </div>
+  <div class="set-sec">Personnaliser</div>
+  <div class="group">
+    ${cats().map(c => `<button class="set-btn" data-act="editCat" data-id="${esc(c.id)}"><span class="ic" style="background:${esc(c.color)}26;width:34px;height:34px;font-size:17px">${esc(c.emoji)}</span><span class="mid">${esc(c.name)}</span><span class="chev">›</span></button>`).join('')}
+    <button class="set-btn" data-act="newCat"><span class="em">＋</span><span class="mid" style="color:var(--accent);font-weight:650">Nouvelle catégorie</span></button>
+  </div>
+  <div class="set-sec">Argent</div>
+  <div class="group">
+    <button class="set-btn" data-act="rates"><span class="em">💱</span><span class="mid">Taux de change<small>Mis à jour : ${esc(ra)}</small></span><span class="chev">›</span></button>
+    <button class="set-btn" data-act="csv"><span class="em">📄</span><span class="mid">Exporter pour Excel<small>Fichier CSV de toutes les dépenses</small></span><span class="chev">›</span></button>
+  </div>
+  <div class="set-sec">Aide</div>
+  <div class="group"><button class="set-btn" data-act="help"><span class="em">📲</span><span class="mid">Installer sur le téléphone</span><span class="chev">›</span></button></div>
+  <p class="small" style="text-align:center;margin-top:24px">Baluchon · toutes les données restent sur ce téléphone</p>`;
+}
+
+// ---------- Feuilles (bottom sheets)
+const sheet = $('#sheet');
+function openSheet(title, html, onBind) {
+  sheet.querySelector('.pn').innerHTML = `<div class="grab"></div><div class="sh-head"><h2>${title}</h2><button class="x" id="sh-x" aria-label="Fermer">✕</button></div>${html}`;
+  sheet.classList.add('open'); document.body.style.overflow = 'hidden';
+  $('#sh-x').onclick = closeSheet; sheet.querySelector('.bd').onclick = closeSheet;
+  sheet.querySelector('.pn').scrollTop = 0;
+  if (onBind) onBind(sheet.querySelector('.pn'));
+}
+function closeSheet() { sheet.classList.remove('open'); document.body.style.overflow = ''; }
+function armDelete(btn, fn, label) {
+  btn.onclick = () => { if (btn.classList.contains('arm')) { fn(); return; } btn.classList.add('arm'); btn.textContent = label || 'Toucher encore pour confirmer'; setTimeout(() => { btn.classList.remove('arm'); btn.textContent = btn.dataset.l; }, 3500); };
+  btn.dataset.l = btn.textContent;
+}
+
+// ---------- Formulaire dépense
+function openExpense(id) {
+  const ex = id ? D.expenses[id] : null;
+  const s = curTrip();
+  const tripId = ex ? ex.trip : (s === 'all' ? (trips().find(t => !t.noDaily) || trips()[0])?.id : s);
+  if (!tripId) { toast('Crée d\'abord un carnet'); setTab('trips'); return; }
+  const f = ex ? {...ex} : {trip: tripId, cur: P.lastCur[tripId] || trip(tripId).cur, amt:'', cat:'', note:'', pay:P.pay, date: today(), days:1, noDaily:false};
+  f.rate = ex ? ex.rate : rateOf(f.cur);
+  const html = `
+    <div class="amt-row"><button class="cur-btn" id="f-cur"></button><input class="amt-in num" id="f-amt" inputmode="decimal" placeholder="0" autocomplete="off" value="${ex ? esc(String(ex.amt).replace('.', ',')) : ''}"></div>
+    <div class="conv" id="f-conv"></div>
+    <div id="f-rate-box" hidden class="rate-edit"><span>1 € =</span><input id="f-rate" inputmode="decimal"><span id="f-rate-c"></span></div>
+    <div class="lbl2">Catégorie</div>
+    <div class="cats" id="f-cats">${cats().concat(ex && D.categories[ex.cat]?.deleted ? [D.categories[ex.cat]] : []).map(c => `<button class="cat ${f.cat===c.id?'on':''}" data-c="${esc(c.id)}"><span class="ic" style="background:${esc(c.color)}26">${esc(c.emoji)}</span>${esc(c.name)}</button>`).join('')}</div>
+    <div class="group">
+      <div class="field"><input id="f-note" placeholder="Description (facultatif)" value="${esc(f.note)}" style="text-align:left" maxlength="80"></div>
+      <div class="field"><span class="fl">Paiement</span><div class="seg" id="f-pay"><button data-p="cash">💵 Cash</button><button data-p="card">💳 Carte</button></div></div>
+      <div class="field"><label for="f-date">Date</label><input type="date" id="f-date" value="${esc(f.date)}"></div>
+      <div class="field"><label for="f-trip">Carnet</label><select id="f-trip">${trips().map(t => `<option value="${esc(t.id)}" ${t.id===f.trip?'selected':''}>${esc(t.emoji+' '+t.name)}</option>`).join('')}</select></div>
+    </div>
+    <div class="group">
+      <div class="field"><span class="fl">Répartir sur</span><div class="stepper"><button id="f-dm">−</button><b id="f-days" class="num"></b><button id="f-dp">+</button></div></div>
+      <div class="field"><span class="fl">Hors moyenne par jour</span><label class="sw"><input type="checkbox" id="f-nd" ${f.noDaily?'checked':''}><span></span></label></div>
+    </div>
+    <p class="small">« Répartir » : un hôtel de 4 nuits payé en une fois compte ¼ par jour. « Hors moyenne » : compté dans le total mais pas dans le budget par jour (visa, gros achat…).</p>
+    <button class="btn" id="f-save">${ex ? 'Enregistrer' : 'Ajouter la dépense'}</button>
+    ${ex ? '<button class="btn danger" id="f-del">Supprimer cette dépense</button>' : ''}`;
+  openSheet(ex ? 'Modifier la dépense' : 'Nouvelle dépense', html, pn => {
+    const amtIn = $('#f-amt');
+    const upd = () => {
+      const c = CUR[f.cur] || {f:'💱', c:f.cur};
+      $('#f-cur').innerHTML = `<span style="font-size:20px">${c.f}</span>${esc(f.cur)}<span style="font-size:11px;color:var(--muted)">▼</span>`;
+      const v = parseNum(amtIn.value);
+      const conv = f.cur === 'EUR' ? '' : `≈ <b>${isFinite(v) ? eur(v / f.rate) : '0 €'}</b>`;
+      $('#f-conv').innerHTML = f.cur === 'EUR' ? '<span></span>' : `<span>${conv}</span><button class="link" id="f-rl">1 € = ${fmtN(f.rate, f.rate > 100 ? 0 : 4)} ${esc(f.cur)} ✎</button>`;
+      const rl = $('#f-rl'); if (rl) rl.onclick = () => { $('#f-rate-box').hidden = false; $('#f-rate').value = String(+f.rate.toFixed(6)).replace('.', ','); $('#f-rate-c').textContent = f.cur; $('#f-rate').focus(); };
+      $('#f-days').textContent = f.days > 1 ? `${f.days} jours` : '1 jour';
+      pn.querySelectorAll('#f-pay button').forEach(b => b.classList.toggle('on', b.dataset.p === f.pay));
+    };
+    amtIn.oninput = upd;
+    $('#f-rate').oninput = e => { const v = parseNum(e.target.value); if (v > 0) { f.rate = v; const keep = $('#f-rate-box'); upd(); keep.hidden = false; } };
+    $('#f-cur').onclick = () => pickCurrency(f.cur, c => { f.cur = c; f.rate = rateOf(c); $('#f-rate-box').hidden = true; upd(); });
+    pn.querySelectorAll('#f-cats .cat').forEach(b => b.onclick = () => { f.cat = b.dataset.c; pn.querySelectorAll('#f-cats .cat').forEach(x => x.classList.toggle('on', x === b)); });
+    pn.querySelectorAll('#f-pay button').forEach(b => b.onclick = () => { f.pay = b.dataset.p; upd(); });
+    $('#f-dm').onclick = () => { f.days = Math.max(1, f.days - 1); upd(); };
+    $('#f-dp').onclick = () => { f.days = Math.min(60, f.days + 1); upd(); };
+    $('#f-trip').onchange = e => { f.trip = e.target.value; if (!ex && !amtIn.value) { f.cur = P.lastCur[f.trip] || trip(f.trip).cur; f.rate = rateOf(f.cur); upd(); } };
+    $('#f-save').onclick = () => {
+      const v = parseNum(amtIn.value);
+      if (!(v > 0)) { toast('Indique un montant'); amtIn.focus(); return; }
+      if (!f.cat) { toast('Choisis une catégorie'); return; }
+      const rec = {id: ex ? ex.id : uid(), createdAt: ex ? (ex.createdAt || ex.updatedAt) : now(), trip: f.trip, amt: v, cur: f.cur, rate: f.rate, eur: v / f.rate,
+        cat: f.cat, note: $('#f-note').value.trim(), pay: f.pay, date: $('#f-date').value || today(), days: f.days, noDaily: $('#f-nd').checked};
+      put('expenses', rec);
+      P.lastCur[f.trip] = f.cur; P.pay = f.pay; P.recent = [f.cur, ...P.recent.filter(c => c !== f.cur)].slice(0, 5); save();
+      closeSheet(); render(); toast(ex ? 'Dépense modifiée ✓' : `Ajouté : ${fmt(v, f.cur)} ✓`);
+    };
+    if (ex) armDelete($('#f-del'), () => { put('expenses', {...ex, deleted:true}); closeSheet(); render(); toast('Dépense supprimée'); });
+    upd();
+    if (!ex) setTimeout(() => amtIn.focus(), 300);
+  });
+}
+
+// ---------- Sélecteur de devise (sous-feuille)
+function pickCurrency(current, cb) {
+  const prev = sheet.querySelector('.pn').innerHTML; // on garde le formulaire pour y revenir
+  const pn = sheet.querySelector('.pn');
+  const holder = document.createElement('div');
+  holder.style.cssText = 'position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:calc(12px + var(--safe-t)) 16px calc(20px + var(--safe-b))';
+  const list = c => `<button class="pick ${c.c===current?'on':''}" data-c="${c.c}"><span class="f">${c.f}</span><span class="c">${c.c}</span><span class="n">${esc(c.n)}</span></button>`;
+  const recent = P.recent.filter(c => CUR[c]).map(c => CUR[c]);
+  holder.innerHTML = `<div class="sh-head" style="max-width:560px;margin:0 auto 12px"><h2>Devise</h2><button class="x" id="cp-x">✕</button></div>
+    <div style="max-width:560px;margin:0 auto"><input class="search" id="cp-q" placeholder="Rechercher (ex. riel, KHR, baht)" autocomplete="off">
+    <div id="cp-l"></div></div>`;
+  document.body.appendChild(holder);
+  const draw = q => {
+    q = (q||'').trim().toLowerCase();
+    const m = CURS.map(a => CUR[a[0]]).filter(c => !q || c.c.toLowerCase().includes(q) || c.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(q.normalize('NFD').replace(/[̀-ͯ]/g,'')));
+    let h = '';
+    if (!q && recent.length) h += `<div class="lbl2">Récentes</div><div class="group">${recent.map(list).join('')}</div><div class="lbl2">Toutes</div>`;
+    h += `<div class="group">${m.map(list).join('') || '<div class="pick">Aucune devise trouvée</div>'}</div>`;
+    holder.querySelector('#cp-l').innerHTML = h;
+    holder.querySelectorAll('.pick[data-c]').forEach(b => b.onclick = () => { holder.remove(); cb(b.dataset.c); });
+  };
+  holder.querySelector('#cp-q').oninput = e => draw(e.target.value);
+  holder.querySelector('#cp-x').onclick = () => holder.remove();
+  draw('');
+}
+
+// ---------- Changer de carnet
+function openTripSwitch() {
+  const s = curTrip();
+  const row = (id, em, name, sub) => `<button class="pick ${s===id?'on':''}" data-t="${esc(id)}"><span class="f">${esc(em)}</span><span class="mid" style="flex:1"><b>${esc(name)}</b><div class="small" style="margin:0">${esc(sub)}</div></span>${s===id?'✓':''}</button>`;
+  const html = `<div class="group">${row('all','🌍','Tous les carnets','Vue globale')}${trips().map(t => row(t.id, t.emoji, t.name, eur(stats(t.id).total))).join('')}</div>
+    <button class="btn ghost" id="ts-new">＋ Nouveau carnet</button>`;
+  openSheet('Carnet', html, pn => {
+    pn.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { P.trip = b.dataset.t; save(); closeSheet(); render(); });
+    $('#ts-new').onclick = () => openTrip();
+  });
+}
+
+// ---------- Formulaire carnet
+function openTrip(id) {
+  const t = id ? {...D.trips[id]} : {id: uid(), name:'', emoji:'🌍', cur:'USD', start: today(), end:'', budget:0, noDaily:false, order: trips().length};
+  const html = `
+    <div class="group">
+      <div class="field"><label for="t-name">Nom</label><input id="t-name" type="text" value="${esc(t.name)}" placeholder="ex. Laos" maxlength="40"></div>
+      <div class="field"><span class="fl">Devise habituelle</span><button class="cur-btn" id="t-cur"></button></div>
+      <div class="field"><label for="t-start">Début</label><input type="date" id="t-start" value="${esc(t.start)}"></div>
+      <div class="field"><label for="t-end">Fin (facultatif)</label><input type="date" id="t-end" value="${esc(t.end)}"></div>
+      <div class="field"><label for="t-budget">Budget par jour (€)</label><input id="t-budget" inputmode="decimal" value="${t.budget ? esc(String(t.budget).replace('.', ',')) : ''}" placeholder="aucun"></div>
+      <div class="field"><span class="fl">Hors moyenne par jour</span><label class="sw"><input type="checkbox" id="t-nd" ${t.noDaily?'checked':''}><span></span></label></div>
+    </div>
+    <p class="small">« Hors moyenne » : idéal pour un carnet « Gros frais » (vols, assurance, visas) qui ne doit pas gonfler la dépense par jour.</p>
+    <div class="lbl2">Icône</div>
+    <div class="emojis" id="t-em">${TRIP_EMOJIS.map(e => `<button class="${e===t.emoji?'on':''}">${e}</button>`).join('')}</div>
+    <div class="field group" style="margin-top:10px"><label for="t-emc">Ou un autre emoji</label><input id="t-emc" type="text" maxlength="8" value="${TRIP_EMOJIS.includes(t.emoji) ? '' : esc(t.emoji)}" placeholder="🙂"></div>
+    <button class="btn" id="t-save">${id ? 'Enregistrer' : 'Créer le carnet'}</button>
+    ${id ? '<button class="btn danger" id="t-del">Supprimer ce carnet et ses dépenses</button>' : ''}`;
+  openSheet(id ? 'Modifier le carnet' : 'Nouveau carnet', html, pn => {
+    const upd = () => { const c = CUR[t.cur]; $('#t-cur').innerHTML = `<span style="font-size:20px">${c ? c.f : '💱'}</span>${esc(t.cur)} <span style="font-size:11px;color:var(--muted)">▼</span>`; };
+    $('#t-cur').onclick = () => pickCurrency(t.cur, c => { t.cur = c; upd(); });
+    pn.querySelectorAll('#t-em button').forEach(b => b.onclick = () => { t.emoji = b.textContent; $('#t-emc').value = ''; pn.querySelectorAll('#t-em button').forEach(x => x.classList.toggle('on', x === b)); });
+    $('#t-save').onclick = () => {
+      const name = $('#t-name').value.trim(); if (!name) { toast('Donne un nom au carnet'); return; }
+      const em = $('#t-emc').value.trim();
+      const b = parseNum($('#t-budget').value);
+      Object.assign(t, {name, emoji: em || t.emoji, start: $('#t-start').value, end: $('#t-end').value, budget: b > 0 ? b : 0, noDaily: $('#t-nd').checked});
+      if (t.end && t.start && t.end < t.start) { toast('La fin est avant le début'); return; }
+      put('trips', t);
+      if (!id) { P.trip = t.id; save(); }
+      closeSheet(); render(); toast(id ? 'Carnet modifié ✓' : 'Carnet créé ✓');
+    };
+    if (id) armDelete($('#t-del'), () => {
+      alive(D.expenses).filter(e => e.trip === id).forEach(e => { e.deleted = true; e.updatedAt = now(); markDirty('expenses', e.id); });
+      put('trips', {...t, deleted:true}); if (P.trip === id) P.trip = 'all'; save(); closeSheet(); render(); toast('Carnet supprimé');
+    }, 'Toucher encore : tout sera supprimé');
+    upd();
+  });
+}
+
+// ---------- Formulaire catégorie
+function openCat(id) {
+  const c = id ? {...D.categories[id]} : {id: uid(), name:'', emoji:'📦', color: COLORS[cats().length % COLORS.length], order: cats().length};
+  const html = `
+    <div style="display:flex;justify-content:center;margin:4px 0 14px"><span class="ic" id="c-prev" style="width:72px;height:72px;font-size:36px"></span></div>
+    <div class="group">
+      <div class="field"><label for="c-name">Nom</label><input id="c-name" type="text" value="${esc(c.name)}" placeholder="ex. Massages" maxlength="30"></div>
+      <div class="field"><label for="c-emc">Emoji</label><input id="c-emc" type="text" maxlength="8" value="${esc(c.emoji)}"></div>
+    </div>
+    <div class="lbl2">Suggestions</div>
+    <div class="emojis" id="c-em">${EMOJIS.map(e => `<button>${e}</button>`).join('')}</div>
+    <div class="lbl2">Couleur</div>
+    <div class="swatches" id="c-col">${COLORS.map(x => `<button class="swatch" data-x="${x}" style="background:${x}" aria-label="couleur"></button>`).join('')}</div>
+    <button class="btn" id="c-save">${id ? 'Enregistrer' : 'Créer la catégorie'}</button>
+    ${id ? '<button class="btn danger" id="c-del">Supprimer la catégorie</button><p class="small" style="text-align:center">Les dépenses déjà encodées gardent cette catégorie.</p>' : ''}`;
+  openSheet(id ? 'Modifier la catégorie' : 'Nouvelle catégorie', html, pn => {
+    const upd = () => { const p = $('#c-prev'); p.textContent = c.emoji; p.style.background = c.color + '26'; pn.querySelectorAll('.swatch').forEach(s => s.classList.toggle('on', s.dataset.x === c.color)); };
+    $('#c-emc').oninput = e => { c.emoji = e.target.value.trim() || '📦'; upd(); };
+    pn.querySelectorAll('#c-em button').forEach(b => b.onclick = () => { c.emoji = b.textContent; $('#c-emc').value = c.emoji; upd(); });
+    pn.querySelectorAll('.swatch').forEach(s => s.onclick = () => { c.color = s.dataset.x; upd(); });
+    $('#c-save').onclick = () => { c.name = $('#c-name').value.trim(); if (!c.name) { toast('Donne un nom'); return; } put('categories', c); closeSheet(); render(); toast('Catégorie enregistrée ✓'); };
+    if (id) armDelete($('#c-del'), () => { put('categories', {...c, deleted:true}); closeSheet(); render(); });
+    upd();
+  });
+}
+
+// ---------- Taux de change
+function openRates() {
+  const used = new Set(alive(D.expenses).map(e => e.cur)); trips().forEach(t => used.add(t.cur)); P.recent.forEach(c => used.add(c)); used.delete('EUR');
+  const codes = [...used].filter(c => CUR[c]);
+  const html = `<p class="small" style="margin-top:0">Les taux se mettent à jour automatiquement quand il y a du réseau. Chaque dépense garde le taux du moment où elle a été encodée. Tu peux fixer un taux à la main (ex. le taux réel du bureau de change).</p>
+    <button class="btn ghost" id="r-up" style="margin:10px 0 6px">🔄 Mettre à jour maintenant</button>
+    <div class="group">${codes.map(c => { const r = D.rates[c]; return `<div class="field"><span class="fl">${CUR[c].f} 1 € =</span><input data-c="${c}" inputmode="decimal" value="${esc(String(+rateOf(c).toFixed(4)).replace('.', ','))}"><span style="width:40px;color:var(--muted)">${c}${r && r.manual ? ' ✋' : ''}</span></div>`; }).join('')}</div>
+    <p class="small">✋ = taux fixé à la main (il ne sera plus écrasé). Efface la valeur pour revenir au taux automatique.</p>
+    <button class="btn" id="r-save">Enregistrer</button>`;
+  openSheet('Taux de change', html, pn => {
+    $('#r-up').onclick = async () => { await refreshRates(true); openRates(); };
+    $('#r-save').onclick = () => {
+      pn.querySelectorAll('input[data-c]').forEach(i => {
+        const c = i.dataset.c; const v = parseNum(i.value); const cur = rateOf(c);
+        if (!i.value.trim()) { if (D.rates[c] && D.rates[c].manual) { delete D.rates[c].manual; D.rates[c].t = now(); markDirty('rate', c); } }
+        else if (v > 0 && Math.abs(v - cur) / cur > 1e-6) { D.rates[c] = {r: v, t: now(), manual: true}; markDirty('rate', c); }
+      });
+      save(); scheduleSync(); closeSheet(); render(); toast('Taux enregistrés ✓');
+    };
+  });
+}
+
+// ---------- Synchro / export
+async function shareFile(name, text, type) {
+  const file = new File([text], name, {type});
+  if (navigator.canShare && navigator.canShare({files:[file]})) {
+    try { await navigator.share({files:[file], title: name}); return; } catch(e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+function stamp() { const d = new Date(); return `${isoDate(d)}_${pad(d.getHours())}h${pad(d.getMinutes())}`; }
+function exportSync() {
+  const payload = JSON.stringify({app:'baluchon', v:1, exportedAt: now(), trips: D.trips, expenses: D.expenses, categories: D.categories, rates: D.rates, ratesAt: D.ratesAt});
+  shareFile(`baluchon_${stamp()}.json`, payload, 'application/json');
+}
+function mergeData(inc, fromCloud) {
+  let added = 0, updated = 0;
+  for (const col of ['trips','expenses','categories']) {
+    const src = inc[col] || {};
+    for (const id in src) {
+      const r = src[id]; if (!r || typeof r !== 'object' || r.id !== id) continue;
+      const l = D[col][id];
+      if (!l) { D[col][id] = r; if (!r.deleted) added++; }
+      else if ((r.updatedAt || 0) > (l.updatedAt || 0)) { D[col][id] = r; updated++; }
+      else continue;
+      if (fromCloud) delete D.dirty[col + '/' + id]; else markDirty(col, id);
+    }
+  }
+  for (const c in inc.rates || {}) {
+    const r = inc.rates[c], l = D.rates[c];
+    if (r && r.r > 0 && (!l || (r.t||0) > (l.t||0))) { D.rates[c] = {r: r.r, t: r.t, manual: !!r.manual}; if (fromCloud) delete D.dirty['rate/' + c]; }
+  }
+  if ((inc.ratesAt || 0) > (D.ratesAt || 0)) D.ratesAt = inc.ratesAt;
+  save(); return {added, updated};
+}
+$('#file-in').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    const inc = JSON.parse(await file.text());
+    if (!inc || inc.app !== 'baluchon') throw new Error('format');
+    const {added, updated} = mergeData(inc);
+    render(); scheduleSync();
+    toast(added || updated ? `Fusion réussie : ${added} ajout${added>1?'s':''}, ${updated} mise${updated>1?'s':''} à jour` : 'Déjà à jour, rien de nouveau');
+  } catch(err) { toast('Ce fichier n\'est pas un fichier Baluchon'); }
+};
+function exportCSV() {
+  const q = v => { const s = String(v ?? ''); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const n = v => String(Math.round(v * 100) / 100).replace('.', ',');
+  const rows = [['Date','Carnet','Catégorie','Description','Montant','Devise','Taux (1 € =)','Montant €','Paiement','Répartir (jours)','Hors moyenne']];
+  alive(D.expenses).filter(e => trip(e.trip) && !trip(e.trip).deleted).sort((a,b) => a.date.localeCompare(b.date)).forEach(e => rows.push([
+    e.date, trip(e.trip).name, cat(e.cat).name, e.note, n(e.amt), e.cur, String(+e.rate.toFixed(6)).replace('.', ','), n(e.eur), e.pay === 'card' ? 'Carte' : 'Cash', e.days || 1, e.noDaily ? 'oui' : ''
+  ]));
+  shareFile(`baluchon_depenses_${isoDate(new Date())}.csv`, '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n'), 'text/csv');
+}
+function openHelp() {
+  openSheet('Installer Baluchon', `
+    <div class="card"><b>📱 iPhone (Safari)</b><p class="small">Ouvre le lien dans <b>Safari</b> → bouton Partager <b>⬆︎</b> → « Sur l'écran d'accueil ». Ouvre ensuite Baluchon depuis son icône : il fonctionne hors ligne.</p></div>
+    <div class="card"><b>🤖 Android (Chrome)</b><p class="small">Ouvre le lien dans <b>Chrome</b> → menu <b>⋮</b> → « Installer l'application » ou « Ajouter à l'écran d'accueil ».</p></div>
+    <div class="card"><b>🔁 À deux</b><p class="small">Chacun installe Baluchon sur son téléphone. Le premier active la synchro (Réglages → « Activer la synchro automatique »), puis envoie son code de connexion à l'autre, qui le colle dans son appli. Ensuite tout se synchronise tout seul.</p></div>
+    <div class="card"><b>💾 Sauvegarde</b><p class="small">Le fichier envoyé est aussi une sauvegarde complète : garde-en une copie de temps en temps (iCloud, Drive, mail).</p></div>`);
+}
+
+// ---------- Synchro automatique (base Firebase Firestore partagée, via son API web)
+// Chaque téléphone garde tout en local (marche hors ligne) ; quand il y a du réseau,
+// il envoie ses changements et reçoit ceux de l'autre. En cas de conflit, la modification la plus récente gagne.
+const SYNC = {busy:false, again:false, state:'idle', err:''};
+function syncCfg() { return P.sync && P.sync.project && P.sync.space ? P.sync : null; }
+function syncText() {
+  if (!navigator.onLine) return 'Hors ligne : en attente du réseau';
+  const n = Object.keys(D.dirty).length;
+  if (SYNC.state === 'busy') return 'Synchronisation…';
+  if (SYNC.state === 'error') return 'Erreur : ' + SYNC.err;
+  return n ? `${n} changement${n>1?'s':''} à envoyer` : 'À jour';
+}
+function syncLabel() {
+  const n = Object.keys(D.dirty).length;
+  if (SYNC.state === 'busy') return '🔄 Synchro…';
+  if (!navigator.onLine) return n ? `📴 ${n} en attente` : '📴 Hors ligne';
+  if (SYNC.state === 'error') return '⚠️ Synchro';
+  return n ? `⏳ ${n} à envoyer` : '☁️ À jour';
+}
+function setSync(s) { SYNC.state = s; const el = $('#sync-pill'); if (el) el.textContent = syncLabel(); }
+let syncT;
+function scheduleSync() { if (!syncCfg()) return; clearTimeout(syncT); setSync(SYNC.state); syncT = setTimeout(() => syncNow(), 1500); }
+const fsBase = c => c.base || `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(c.project)}/databases/(default)/documents`;
+const fsName = (c, key) => `projects/${c.project}/databases/(default)/documents/spaces/${c.space}/items/${key.replace('/', '__')}`;
+async function fsPost(url, body) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), signal: ctl.signal});
+    const j = await r.json().catch(() => null);
+    if (!r.ok) {
+      const m = (j && (j[0]?.error?.message || j.error?.message)) || ('HTTP ' + r.status);
+      throw new Error(r.status === 403 ? 'accès refusé (règles Firebase ?)' : r.status === 404 ? 'projet introuvable' : m);
+    }
+    return j;
+  } catch(e) { if (e.name === 'AbortError') throw new Error('réseau trop lent'); if (e instanceof TypeError) throw new Error('pas de connexion'); throw e; }
+  finally { clearTimeout(tm); }
+}
+const trimTs = s => s.replace(/(\.\d{3})\d+/, '$1');
+async function syncNow(manual) {
+  const c = syncCfg(); if (!c) return;
+  if (SYNC.busy) { SYNC.again = true; return; }
+  if (!navigator.onLine) { setSync('idle'); if (manual) toast('Pas de réseau : la synchro se fera toute seule plus tard'); return; }
+  SYNC.busy = true; setSync('busy');
+  try {
+    // 1) Recevoir ce qui a changé ailleurs (avec une marge d'une minute, sans risque : la fusion ignore les doublons)
+    let got = 0;
+    let cursor = c.last ? new Date(new Date(trimTs(c.last)).getTime() - 60000).toISOString() : '';
+    for (let page = 0; page < 50; page++) {
+      const q = {structuredQuery: {from:[{collectionId:'items'}], orderBy:[{field:{fieldPath:'srv'}, direction:'ASCENDING'}], limit: 300}};
+      if (cursor) q.structuredQuery.where = {fieldFilter: {field:{fieldPath:'srv'}, op:'GREATER_THAN', value:{timestampValue: cursor}}};
+      const res = await fsPost(`${fsBase(c)}/spaces/${encodeURIComponent(c.space)}:runQuery`, q);
+      const docs = (res || []).filter(x => x.document).map(x => x.document);
+      if (!docs.length) break;
+      const inc = {trips:{}, expenses:{}, categories:{}, rates:{}};
+      docs.forEach(d => { const f = d.fields || {}; try {
+        const col = f.col.stringValue, rec = JSON.parse(f.data.stringValue);
+        if (col === 'rate') inc.rates[f.id.stringValue] = rec; else if (inc[col]) inc[col][rec.id] = rec;
+      } catch(e) {} });
+      const r = mergeData(inc, true); got += r.added + r.updated;
+      cursor = docs[docs.length-1].fields.srv.timestampValue;
+      if (!c.last || cursor > c.last) c.last = cursor;
+      save();
+      if (docs.length < 300) break;
+    }
+    // 2) Envoyer mes changements
+    const keys = Object.keys(D.dirty);
+    for (let i = 0; i < keys.length; i += 400) {
+      const chunk = keys.slice(i, i + 400);
+      const writes = chunk.map(k => {
+        const [col, id] = k.split('/');
+        const rec = col === 'rate' ? D.rates[id] : (D[col] || {})[id];
+        if (!rec) return null;
+        return {update: {name: fsName(c, k), fields: {col:{stringValue:col}, id:{stringValue:id}, u:{integerValue:String(rec.updatedAt || rec.t || 0)}, data:{stringValue: JSON.stringify(rec)}}},
+                updateTransforms: [{fieldPath:'srv', setToServerValue:'REQUEST_TIME'}]};
+      }).filter(Boolean);
+      if (writes.length) await fsPost(`${fsBase(c)}:commit`, {writes});
+      chunk.forEach(k => delete D.dirty[k]); save();
+    }
+    c.at = now(); SYNC.err = ''; save(); setSync('ok');
+    if (got) render();
+    if (manual) toast(got ? `Synchronisé : ${got} changement${got>1?'s':''} reçu${got>1?'s':''} ✓` : 'Synchronisé ✓');
+    if (tab === 'settings' && !sheet.classList.contains('open')) render();
+  } catch(e) {
+    SYNC.err = e.message; setSync('error');
+    if (manual) toast('Synchro impossible : ' + e.message);
+  } finally {
+    SYNC.busy = false;
+    if (SYNC.again) { SYNC.again = false; setTimeout(() => syncNow(), 500); }
+  }
+}
+function connectSync(project, space) {
+  P.sync = {project, space, last:'', at:0}; SYNC.err = '';
+  // Tout ce qui existe déjà sur ce téléphone part vers la base partagée.
+  for (const col of ['trips','expenses','categories']) for (const id in D[col]) if ((D[col][id].updatedAt || 0) > 1) markDirty(col, id);
+  for (const cc in D.rates) if (D.rates[cc].manual) markDirty('rate', cc);
+  save(); closeSheet(); render(); syncNow(true);
+}
+const FIREBASE_RULES = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /spaces/{space}/items/{item} {
+      allow read, write: if space.size() >= 20;
+    }
+  }
+}`;
+function copyText(txt, el) {
+  const ok = () => toast('Copié ✓');
+  try { navigator.clipboard.writeText(txt).then(ok, () => { selectEl(el); toast('Sélectionne le texte et copie-le'); }); }
+  catch(e) { selectEl(el); toast('Sélectionne le texte et copie-le'); }
+}
+function selectEl(el) { if (!el) return; const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+function openSyncSetup() {
+  const sc = syncCfg();
+  if (sc) {
+    const code = `baluchon:${sc.project}:${sc.space}`;
+    openSheet('Synchro automatique', `
+      <p class="small" style="margin-top:0">Sur l'autre téléphone : Réglages → « Activer la synchro automatique » → colle ce code.</p>
+      <div class="code-box" id="sy-code">${esc(code)}</div>
+      <button class="btn" id="sy-copy">Copier le code</button>
+      <button class="btn ghost" id="sy-share">Envoyer le code…</button>
+      <p class="small">Garde ce code pour vous : toute personne qui l'a peut voir et modifier vos dépenses.</p>
+      <button class="btn danger" id="sy-off">Déconnecter la synchro sur ce téléphone</button>
+      <p class="small" style="text-align:center">Les dépenses restent sur le téléphone.</p>`, pn => {
+      $('#sy-copy').onclick = () => copyText(code, $('#sy-code'));
+      $('#sy-share').onclick = async () => { try { await navigator.share({text: code}); } catch(e) { if (e.name !== 'AbortError') copyText(code, $('#sy-code')); } };
+      armDelete($('#sy-off'), () => { delete P.sync; save(); closeSheet(); render(); toast('Synchro déconnectée'); });
+    });
+    return;
+  }
+  openSheet('Synchro automatique', `
+    <div class="card"><b>📲 Tu as reçu un code ?</b>
+      <p class="small">Colle ici le code envoyé depuis l'autre téléphone.</p>
+      <input class="search" id="sy-in" placeholder="baluchon:…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="btn" id="sy-join" style="margin-top:4px">Connecter ce téléphone</button></div>
+    <div class="card"><b>✨ Première fois : créer votre espace</b>
+      <p class="small">À faire une seule fois, sur un des deux téléphones (ou sur l'ordinateur). Il faut un compte Google, c'est gratuit.</p>
+      <ol class="steps">
+        <li>Va sur <b>console.firebase.google.com</b> → « Créer un projet » (nom : baluchon, sans Google Analytics).</li>
+        <li>Menu <b>Firestore Database</b> → « Créer une base de données » → mode production → région <b>europe-west1</b>.</li>
+        <li>Onglet <b>Règles</b> → remplace tout par le texte ci-dessous → « Publier ».</li>
+        <li>Roue dentée → <b>Paramètres du projet</b> → copie l'<b>ID du projet</b> et colle-le ici.</li>
+      </ol>
+      <div class="code-box" id="sy-rules" style="white-space:pre;overflow-x:auto;word-break:normal">${esc(FIREBASE_RULES)}</div>
+      <button class="btn ghost" id="sy-rcopy" style="margin-top:4px">Copier les règles</button>
+      <input class="search" id="sy-proj" value="baluchon-fe726" placeholder="ID du projet (ex. baluchon-1a2b3)" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:14px">
+      <button class="btn" id="sy-new" style="margin-top:4px">Créer notre espace</button></div>`, pn => {
+    $('#sy-rcopy').onclick = () => copyText(FIREBASE_RULES, $('#sy-rules'));
+    $('#sy-join').onclick = () => {
+      const m = $('#sy-in').value.trim().match(/^baluchon:([a-z0-9-]{4,40}):([A-Za-z0-9]{20,64})$/);
+      if (!m) { toast('Code invalide : il commence par « baluchon: »'); return; }
+      connectSync(m[1], m[2]);
+    };
+    $('#sy-new').onclick = () => {
+      const p = $('#sy-proj').value.trim().toLowerCase();
+      if (!/^[a-z0-9-]{4,40}$/.test(p)) { toast('ID du projet invalide'); return; }
+      const a = new Uint8Array(18); crypto.getRandomValues(a);
+      const space = Array.from(a, b => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join('');
+      connectSync(p, space);
+      setTimeout(openSyncSetup, 400); // affiche directement le code à envoyer à l'autre téléphone
+    };
+  });
+}
+
+// ---------- Démarrage
+render();
+syncNow();
+window.addEventListener('online', () => { setSync(SYNC.state); syncNow(); });
+window.addEventListener('offline', () => setSync(SYNC.state));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
+setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 60000);
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!D.ratesAt || now() - D.ratesAt > 12 * 3600e3) refreshRates(false).then(() => render());
+window.addEventListener('online', () => refreshRates(false));
+</script>
+</body>
+</html>
