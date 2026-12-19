@@ -32,6 +32,7 @@
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
 body{min-height:100vh;padding-top:var(--safe-t)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
@@ -198,6 +199,20 @@ nav button.on .ni{filter:none;opacity:1}
 .steps{margin:0;padding-left:20px;font-size:14px;line-height:1.5}
 .steps li{margin-bottom:8px}
 .pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;background:var(--card2);color:var(--muted);margin-left:4px;vertical-align:1px}
+
+/* comptes & porte-monnaie */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;background:var(--card);border:2px solid transparent;border-radius:14px;padding:9px 12px;font-weight:650;font-size:14px;box-shadow:var(--shadow);min-height:44px;white-space:nowrap}
+.chip.on{border-color:var(--accent);background:var(--accent-soft)}
+.wallet{display:flex;align-items:center;gap:12px}
+.wallet .f{font-size:30px;width:44px;height:44px;display:grid;place-items:center;background:var(--card2);border-radius:14px;flex:none}
+.wallet .mid{flex:1;min-width:0}
+.wallet .t{font-weight:750;font-size:20px;letter-spacing:-.02em}
+.wallet .s{font-size:12.5px;color:var(--muted)}
+.wallet .neg{color:#D13B3B}
+.mini{background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:14px;border-radius:12px;padding:9px 12px;min-height:40px;flex:none}
+.bigtheo{font-size:30px;font-weight:800;letter-spacing:-.02em;text-align:center;margin:4px 0 14px}
 </style>
 </head>
 <body>
@@ -206,6 +221,7 @@ nav button.on .ni{filter:none;opacity:1}
 <nav id="nav">
   <button data-tab="list"><span class="ni">🧾</span>Dépenses</button>
   <button data-tab="stats"><span class="ni">📊</span>Stats</button>
+  <button data-tab="money"><span class="ni">👛</span>Argent</button>
   <button data-tab="trips"><span class="ni">🗺️</span>Carnets</button>
   <button data-tab="settings"><span class="ni">⚙️</span>Réglages</button>
 </nav>
@@ -253,6 +269,11 @@ const SEED_CATS = [
  ['laverie','Laverie','🧺',2],['pourboires','Pourboires & dons','🙏',3],['enfants','Enfants','🧸',4],['divers','Divers','📦',9]
 ];
 
+// Comptes bancaires de départ (mêmes identifiants sur tous les téléphones → pas de doublon à la synchro)
+const SEED_ACCS = [['revolut-nico','Revolut Nico','🟦'],['revolut-julie','Revolut Julie','🟪'],['mastercard','Mastercard','💳'],['argenta','Argenta','🏦']];
+// Collections synchronisées
+const COLS = ['trips','expenses','categories','accounts','transfers'];
+
 // ---------- Utilitaires
 const $ = s => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -291,13 +312,22 @@ function seed() {
   d.trips['trip-gros-frais'] = {id:'trip-gros-frais', name:'Gros frais', emoji:'✈️', cur:'EUR', start:'', end:'', budget:0, noDaily:true, order:1, updatedAt:1};
   return d;
 }
+function upgrade(d) {
+  d.accounts = d.accounts || {}; d.transfers = d.transfers || {};
+  if (!d.accSeeded) {
+    SEED_ACCS.forEach(([id,n,e], i) => { if (!d.accounts['acc-'+id]) d.accounts['acc-'+id] = {id:'acc-'+id, name:n, emoji:e, order:i, updatedAt:1}; });
+    d.accSeeded = 1;
+  }
+  return d;
+}
 function load() {
-  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v === 1) return d; } catch(e) {}
-  return seed();
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v === 1) return upgrade(d); } catch(e) {}
+  return upgrade(seed());
 }
 let D = load();
 let P = (() => { try { return JSON.parse(localStorage.getItem(PKEY)) || {}; } catch(e) { return {}; } })();
 P.trip = P.trip || 'trip-cambodge'; P.recent = P.recent || []; P.lastCur = P.lastCur || {}; P.pay = P.pay || 'cash';
+if (P.pay === 'card') P.pay = 'acc-revolut-nico'; // ancien réglage « carte » → un compte précis
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(D)); localStorage.setItem(PKEY, JSON.stringify(P)); }
   catch(e) { toast('⚠️ Impossible d\'enregistrer sur ce téléphone'); }
@@ -315,6 +345,28 @@ function markDirty(col, id) { D.dirty[col + '/' + id] = 1; }
 function put(col, rec) { rec.updatedAt = now(); D[col][rec.id] = rec; markDirty(col, rec.id); save(); scheduleSync(); }
 function rateOf(c) { if (c === 'EUR') return 1; const r = D.rates[c]; return (r && r.r) || (CUR[c] ? CUR[c].r : 1); }
 function curTrip() { const t = trip(P.trip); return (P.trip === 'all' || (t && !t.deleted)) ? P.trip : (trips()[0]?.id || 'all'); }
+
+// ---------- Comptes et porte-monnaie cash
+const accs = () => alive(D.accounts).sort((a,b) => (a.order??0)-(b.order??0) || a.name.localeCompare(b.name));
+const acc = id => D.accounts[id];
+const accLabel = id => { if (id === 'cash') return '💵 Cash'; if (id === 'adjust') return '⚖️ Ajustement'; const a = acc(id); return a ? `${a.emoji} ${a.name}` : '💳 Carte'; };
+const payKey = e => e.pay === 'card' ? (e.acc || 'card') : 'cash';
+const payLabel = e => accLabel(payKey(e));
+// Un porte-monnaie par devise : entrées (retraits, change, ajustements) − sorties (change) − dépenses cash
+function wallets() {
+  const w = {};
+  const g = c => w[c] = w[c] || {cur:c, inAmt:0, rAmt:0, rEur:0, out:0, spent:0, moves:0};
+  alive(D.transfers).forEach(t => {
+    if (t.to === 'cash' && t.curTo) { const x = g(t.curTo); x.inAmt += +t.amtTo || 0; x.moves++; if (t.from !== 'adjust' && t.eur > 0) { x.rAmt += +t.amtTo; x.rEur += +t.eur; } }
+    if (t.from === 'cash' && t.curFrom) { const x = g(t.curFrom); x.out += +t.amtFrom || 0; x.moves++; }
+  });
+  alive(D.expenses).forEach(e => { const t = trip(e.trip); if (e.pay !== 'card' && t && !t.deleted) g(e.cur).spent += e.amt; });
+  Object.values(w).forEach(x => { x.bal = x.inAmt - x.out - x.spent; x.rate = x.rEur > 0 ? x.rAmt / x.rEur : null; });
+  return w;
+}
+const walletRate = c => c === 'EUR' ? 1 : (wallets()[c]?.rate || null);
+// Taux proposé pour une dépense : le taux réellement obtenu aux retraits pour le cash, sinon le taux du marché
+const rateFor = (cur, accId) => (accId === 'cash' && walletRate(cur)) || rateOf(cur);
 
 // ---------- Taux de change (mis à jour quand il y a du réseau)
 async function refreshRates(manual) {
@@ -370,17 +422,19 @@ function stats(scope) {
 let tab = 'list';
 function setTab(t) { tab = t; render(); window.scrollTo(0,0); }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
-$('#fab').onclick = () => openExpense();
+$('#fab').onclick = () => tab === 'money' ? openTransfer() : openExpense();
 
 let toastT;
 function toast(m) { const el = $('#toast'); el.textContent = m; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2400); }
 
 function render() {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  $('#fab').style.display = (tab === 'list' || tab === 'stats') ? '' : 'none';
+  $('#fab').style.display = (tab === 'list' || tab === 'stats' || tab === 'money') ? '' : 'none';
+  $('#fab').setAttribute('aria-label', tab === 'money' ? 'Ajouter un retrait ou un change' : 'Ajouter une dépense');
   const m = $('#main');
   if (tab === 'list') m.innerHTML = viewList();
   else if (tab === 'stats') m.innerHTML = viewStats();
+  else if (tab === 'money') m.innerHTML = viewMoney();
   else if (tab === 'trips') m.innerHTML = viewTrips();
   else m.innerHTML = viewSettings();
   bind(m);
@@ -403,6 +457,12 @@ const ACT = {
   help: () => openHelp(),
   syncNow: () => syncNow(true),
   syncSetup: () => openSyncSetup(),
+  newTransfer: () => openTransfer(),
+  editTransfer: id => openTransfer(id),
+  count: id => openCount(id),
+  countAny: () => pickCurrency('', c => openCount(c)),
+  editAcc: id => openAccount(id),
+  newAcc: () => openAccount(),
   bar: (id, el) => { const r = $('#readout'); if (r) r.innerHTML = el.dataset.tip; document.querySelectorAll('.dbar').forEach(b => b.setAttribute('opacity', b === el ? '1' : '.55')); },
 };
 
@@ -451,7 +511,7 @@ function viewList() {
 }
 function itemRow(e, showTrip) {
   const c = cat(e.cat); const t = trip(e.trip);
-  const sub = [showTrip ? `${t.emoji} ${t.name}` : c.name, e.pay === 'card' ? '💳 Carte' : '💵 Cash'];
+  const sub = [showTrip ? `${t.emoji} ${t.name}` : c.name, payLabel(e)];
   if (e.days > 1) sub.push(`÷ ${e.days} j`);
   if (e.noDaily) sub.push('hors moy.');
   return `<button class="item" data-act="editExp" data-id="${esc(e.id)}">
@@ -479,10 +539,15 @@ function viewStats() {
   rows.forEach(([id, v]) => { const c = cat(id);
     h += `<div class="hrow"><div class="em">${esc(c.emoji)}</div><div><div class="nm">${esc(c.name)}<span class="num">${fmtN(v/st.total*100,0)} %</span></div><div class="tr"><i style="width:${v/max*100}%;background:${esc(c.color)}"></i></div></div><div class="v num">${eur(v)}</div></div>`; });
   h += `</div>`;
-  // cash vs carte
+  // payé avec (cash ou quel compte)
   const pc = st.total ? st.byPay.cash / st.total * 100 : 0;
-  h += `<div class="card"><div class="ctitle">Cash ou carte</div><div class="split">${pc>0?`<i style="width:${pc}%;background:var(--s1)"></i>`:''}${pc<100?`<i style="flex:1;background:var(--s2)"></i>`:''}</div>
-    <div class="leg"><span><i class="dot" style="background:var(--s1)"></i>💵 Cash <b class="num">${eur(st.byPay.cash)}</b> (${fmtN(pc,0)} %)</span><span><i class="dot" style="background:var(--s2)"></i>💳 Carte <b class="num">${eur(st.byPay.card)}</b> (${fmtN(100-pc,0)} %)</span></div></div>`;
+  const byAcc = {}; st.ex.forEach(e => { const k = payKey(e); byAcc[k] = (byAcc[k]||0) + e.eur; });
+  const ar = Object.entries(byAcc).sort((a,b) => b[1]-a[1]); const amx = ar[0] ? ar[0][1] : 1;
+  h += `<div class="card"><div class="ctitle">Payé avec</div><div class="split">${pc>0?`<i style="width:${pc}%;background:var(--s1)"></i>`:''}${pc<100?`<i style="flex:1;background:var(--s2)"></i>`:''}</div>
+    <div class="leg" style="margin-bottom:6px"><span><i class="dot" style="background:var(--s1)"></i>💵 Cash ${fmtN(pc,0)} %</span><span><i class="dot" style="background:var(--s2)"></i>💳 Cartes ${fmtN(100-pc,0)} %</span></div>`;
+  ar.forEach(([k,v]) => { const l = accLabel(k); const sp = l.indexOf(' ');
+    h += `<div class="hrow"><div class="em">${esc(l.slice(0,sp))}</div><div><div class="nm">${esc(l.slice(sp+1))}<span class="num">${fmtN(v/st.total*100,0)} %</span></div><div class="tr"><i style="width:${v/amx*100}%;background:${k==='cash'?'var(--s1)':'var(--s2)'}"></i></div></div><div class="v num">${eur(v)}</div></div>`; });
+  h += `</div>`;
   // par carnet
   if (s === 'all') {
     const tr = Object.entries(st.byTrip).sort((a,b) => b[1]-a[1]); const mx = tr[0] ? tr[0][1] : 1;
@@ -535,6 +600,44 @@ function viewTrips() {
   });
   h += `<button class="btn" data-act="newTrip">＋ Nouveau carnet</button>`;
   h += `<p class="small">Un carnet par pays, et un carnet « Gros frais » pour les vols, assurances, etc. Les carnets marqués « hors moyenne » ne faussent pas le budget par jour.</p>`;
+  return h;
+}
+
+// ---------- Vue : argent (porte-monnaie cash, retraits, comptes)
+function viewMoney() {
+  let h = `<div class="h1">Argent</div>`;
+  const w = Object.values(wallets()).filter(x => x.moves || Math.abs(x.bal) > 1e-9).sort((a,b) => (b.bal/rateOf(b.cur)) - (a.bal/rateOf(a.cur)));
+  h += `<div class="set-sec" style="margin-top:4px">Porte-monnaie cash</div>`;
+  if (!w.length) h += `<div class="card"><p class="small" style="margin:0">Encode tes retraits au distributeur et tes changes avec le bouton <b>+</b>. Baluchon saura alors combien de cash il vous reste dans chaque devise, au vrai taux obtenu.<br><br>Vous avez déjà des billets en poche ? Touche « Compter des billets » ci-dessous : ils seront ajoutés au porte-monnaie sans compter comme dépense.</p></div>`;
+  w.forEach(x => {
+    const c = CUR[x.cur] || {f:'💱'};
+    const r = x.rate ? `1 € = ${fmtN(x.rate, x.rate > 100 ? 0 : 3)} ${x.cur} (vos retraits)` : 'pas encore de retrait encodé';
+    h += `<div class="card wallet"><span class="f">${c.f}</span><span class="mid"><div class="t num ${x.bal < -1e-9 ? 'neg' : ''}">${fmt(x.bal, x.cur)}</div><div class="s">≈ ${eur(x.bal / (x.rate || rateOf(x.cur)))} · ${esc(r)}</div></span><button class="mini" data-act="count" data-id="${esc(x.cur)}">Compter</button></div>`;
+  });
+  if (w.some(x => x.bal < -1e-9)) h += `<p class="small">Un solde négatif veut dire qu'un retrait ou un change n'a pas été encodé.</p>`;
+  h += `<button class="btn" data-act="newTransfer" style="margin-top:6px">🏧 Retrait ou change</button><button class="btn ghost" data-act="countAny" style="margin-top:10px">🪙 Compter des billets</button>`;
+  const tr = alive(D.transfers).sort((a,b) => b.date.localeCompare(a.date) || (b.createdAt||0) - (a.createdAt||0)).slice(0, 40);
+  if (tr.length) {
+    h += `<div class="set-sec">Retraits et changes</div><div class="list">`;
+    tr.forEach(t => {
+      const ic = t.from === 'adjust' ? '⚖️' : t.from === 'cash' ? '💱' : '🏧';
+      const title = t.note || (t.from === 'adjust' ? 'Ajustement' : t.from === 'cash' ? `Change ${t.curFrom} → ${t.curTo}` : `Retrait · ${accLabel(t.from).replace(/^\S+\s/, '')}`);
+      const rate = t.eur > 0 ? t.amtTo / t.eur : 0;
+      const sub = [shortDate(t.date), t.from === 'cash' ? `−${fmt(t.amtFrom, t.curFrom)}` : (t.from === 'adjust' ? 'hors dépenses' : `${eur(t.eur)}${t.est ? ' (estimé)' : ''}`), rate && t.from !== 'adjust' ? `1 € = ${fmtN(rate, rate > 100 ? 0 : 3)}` : ''].filter(Boolean);
+      h += `<button class="item" data-act="editTransfer" data-id="${esc(t.id)}"><span class="ic" style="background:var(--card2)">${ic}</span><span class="mid"><div class="t">${esc(title)}</div><div class="s">${esc(sub.join(' · '))}</div></span><span class="amt num"><b>+${fmt(t.amtTo, t.curTo)}</b></span></button>`;
+    });
+    h += `</div>`;
+  }
+  // comptes
+  const spent = {};
+  alive(D.expenses).forEach(e => { const t = trip(e.trip); if (e.pay === 'card' && t && !t.deleted) spent[e.acc||'card'] = (spent[e.acc||'card']||0) + e.eur; });
+  const wd = {}; alive(D.transfers).forEach(t => { if (t.from !== 'cash' && t.from !== 'adjust') wd[t.from] = (wd[t.from]||0) + (+t.eur||0); });
+  h += `<div class="set-sec">Comptes et cartes</div><div class="group">`;
+  accs().forEach(a => {
+    h += `<button class="set-btn" data-act="editAcc" data-id="${esc(a.id)}"><span class="em">${esc(a.emoji)}</span><span class="mid">${esc(a.name)}<small>${eur(spent[a.id]||0)} payés par carte · ${eur(wd[a.id]||0)} retirés</small></span><span class="chev">›</span></button>`;
+  });
+  h += `<button class="set-btn" data-act="newAcc"><span class="em">＋</span><span class="mid" style="color:var(--accent);font-weight:650">Nouveau compte</span></button></div>`;
+  h += `<p class="small">Un retrait n'est pas une dépense : l'argent passe du compte au porte-monnaie. Les dépenses payées en cash sont converties en euros au taux réellement obtenu au distributeur (frais compris).</p>`;
   return h;
 }
 
@@ -592,17 +695,22 @@ function openExpense(id) {
   const s = curTrip();
   const tripId = ex ? ex.trip : (s === 'all' ? (trips().find(t => !t.noDaily) || trips()[0])?.id : s);
   if (!tripId) { toast('Crée d\'abord un carnet'); setTab('trips'); return; }
-  const f = ex ? {...ex} : {trip: tripId, cur: P.lastCur[tripId] || trip(tripId).cur, amt:'', cat:'', note:'', pay:P.pay, date: today(), days:1, noDaily:false};
-  f.rate = ex ? ex.rate : rateOf(f.cur);
+  const f = ex ? {...ex} : {trip: tripId, cur: P.lastCur[tripId] || trip(tripId).cur, amt:'', cat:'', note:'', date: today(), days:1, noDaily:false};
+  f.acc = ex ? (ex.pay === 'card' ? (ex.acc || 'card') : 'cash') : (P.pay === 'cash' || acc(P.pay) ? P.pay : 'cash');
+  f.rate = ex ? ex.rate : rateFor(f.cur, f.acc);
+  let rateManual = !!ex;
+  const payOpts = [['cash','💵 Cash'], ...accs().map(a => [a.id, `${a.emoji} ${a.name}`])];
+  if (f.acc === 'card') payOpts.push(['card','💳 Carte']);
   const html = `
     <div class="amt-row"><button class="cur-btn" id="f-cur"></button><input class="amt-in num" id="f-amt" inputmode="decimal" placeholder="0" autocomplete="off" value="${ex ? esc(String(ex.amt).replace('.', ',')) : ''}"></div>
     <div class="conv" id="f-conv"></div>
     <div id="f-rate-box" hidden class="rate-edit"><span>1 € =</span><input id="f-rate" inputmode="decimal"><span id="f-rate-c"></span></div>
+    <div class="lbl2">Payé avec</div>
+    <div class="chips" id="f-pay">${payOpts.map(([id,l]) => `<button class="chip" data-p="${esc(id)}">${esc(l)}</button>`).join('')}</div>
     <div class="lbl2">Catégorie</div>
     <div class="cats" id="f-cats">${cats().concat(ex && D.categories[ex.cat]?.deleted ? [D.categories[ex.cat]] : []).map(c => `<button class="cat ${f.cat===c.id?'on':''}" data-c="${esc(c.id)}"><span class="ic" style="background:${esc(c.color)}26">${esc(c.emoji)}</span>${esc(c.name)}</button>`).join('')}</div>
     <div class="group">
       <div class="field"><input id="f-note" placeholder="Description (facultatif)" value="${esc(f.note)}" style="text-align:left" maxlength="80"></div>
-      <div class="field"><span class="fl">Paiement</span><div class="seg" id="f-pay"><button data-p="cash">💵 Cash</button><button data-p="card">💳 Carte</button></div></div>
       <div class="field"><label for="f-date">Date</label><input type="date" id="f-date" value="${esc(f.date)}"></div>
       <div class="field"><label for="f-trip">Carnet</label><select id="f-trip">${trips().map(t => `<option value="${esc(t.id)}" ${t.id===f.trip?'selected':''}>${esc(t.emoji+' '+t.name)}</option>`).join('')}</select></div>
     </div>
@@ -620,27 +728,30 @@ function openExpense(id) {
       $('#f-cur').innerHTML = `<span style="font-size:20px">${c.f}</span>${esc(f.cur)}<span style="font-size:11px;color:var(--muted)">▼</span>`;
       const v = parseNum(amtIn.value);
       const conv = f.cur === 'EUR' ? '' : `≈ <b>${isFinite(v) ? eur(v / f.rate) : '0 €'}</b>`;
-      $('#f-conv').innerHTML = f.cur === 'EUR' ? '<span></span>' : `<span>${conv}</span><button class="link" id="f-rl">1 € = ${fmtN(f.rate, f.rate > 100 ? 0 : 4)} ${esc(f.cur)} ✎</button>`;
+      const wr = f.acc === 'cash' && walletRate(f.cur);
+      const src = rateManual ? '' : (wr ? ' · taux de vos retraits' : '');
+      $('#f-conv').innerHTML = f.cur === 'EUR' ? '<span></span>' : `<span>${conv}${src}</span><button class="link" id="f-rl">1 € = ${fmtN(f.rate, f.rate > 100 ? 0 : 4)} ${esc(f.cur)} ✎</button>`;
       const rl = $('#f-rl'); if (rl) rl.onclick = () => { $('#f-rate-box').hidden = false; $('#f-rate').value = String(+f.rate.toFixed(6)).replace('.', ','); $('#f-rate-c').textContent = f.cur; $('#f-rate').focus(); };
       $('#f-days').textContent = f.days > 1 ? `${f.days} jours` : '1 jour';
-      pn.querySelectorAll('#f-pay button').forEach(b => b.classList.toggle('on', b.dataset.p === f.pay));
+      pn.querySelectorAll('#f-pay button').forEach(b => b.classList.toggle('on', b.dataset.p === f.acc));
     };
     amtIn.oninput = upd;
-    $('#f-rate').oninput = e => { const v = parseNum(e.target.value); if (v > 0) { f.rate = v; const keep = $('#f-rate-box'); upd(); keep.hidden = false; } };
-    $('#f-cur').onclick = () => pickCurrency(f.cur, c => { f.cur = c; f.rate = rateOf(c); $('#f-rate-box').hidden = true; upd(); });
+    $('#f-rate').oninput = e => { const v = parseNum(e.target.value); if (v > 0) { f.rate = v; rateManual = true; const keep = $('#f-rate-box'); upd(); keep.hidden = false; } };
+    $('#f-cur').onclick = () => pickCurrency(f.cur, c => { f.cur = c; f.rate = rateFor(c, f.acc); rateManual = false; $('#f-rate-box').hidden = true; upd(); });
     pn.querySelectorAll('#f-cats .cat').forEach(b => b.onclick = () => { f.cat = b.dataset.c; pn.querySelectorAll('#f-cats .cat').forEach(x => x.classList.toggle('on', x === b)); });
-    pn.querySelectorAll('#f-pay button').forEach(b => b.onclick = () => { f.pay = b.dataset.p; upd(); });
+    pn.querySelectorAll('#f-pay button').forEach(b => b.onclick = () => { f.acc = b.dataset.p; if (!rateManual) { f.rate = rateFor(f.cur, f.acc); $('#f-rate-box').hidden = true; } upd(); });
     $('#f-dm').onclick = () => { f.days = Math.max(1, f.days - 1); upd(); };
     $('#f-dp').onclick = () => { f.days = Math.min(60, f.days + 1); upd(); };
-    $('#f-trip').onchange = e => { f.trip = e.target.value; if (!ex && !amtIn.value) { f.cur = P.lastCur[f.trip] || trip(f.trip).cur; f.rate = rateOf(f.cur); upd(); } };
+    $('#f-trip').onchange = e => { f.trip = e.target.value; if (!ex && !amtIn.value) { f.cur = P.lastCur[f.trip] || trip(f.trip).cur; f.rate = rateFor(f.cur, f.acc); rateManual = false; upd(); } };
     $('#f-save').onclick = () => {
       const v = parseNum(amtIn.value);
       if (!(v > 0)) { toast('Indique un montant'); amtIn.focus(); return; }
       if (!f.cat) { toast('Choisis une catégorie'); return; }
       const rec = {id: ex ? ex.id : uid(), createdAt: ex ? (ex.createdAt || ex.updatedAt) : now(), trip: f.trip, amt: v, cur: f.cur, rate: f.rate, eur: v / f.rate,
-        cat: f.cat, note: $('#f-note').value.trim(), pay: f.pay, date: $('#f-date').value || today(), days: f.days, noDaily: $('#f-nd').checked};
+        cat: f.cat, note: $('#f-note').value.trim(), pay: f.acc === 'cash' ? 'cash' : 'card', acc: f.acc === 'cash' || f.acc === 'card' ? '' : f.acc,
+        date: $('#f-date').value || today(), days: f.days, noDaily: $('#f-nd').checked};
       put('expenses', rec);
-      P.lastCur[f.trip] = f.cur; P.pay = f.pay; P.recent = [f.cur, ...P.recent.filter(c => c !== f.cur)].slice(0, 5); save();
+      P.lastCur[f.trip] = f.cur; if (f.acc !== 'card') P.pay = f.acc; P.recent = [f.cur, ...P.recent.filter(c => c !== f.cur)].slice(0, 5); save();
       closeSheet(); render(); toast(ex ? 'Dépense modifiée ✓' : `Ajouté : ${fmt(v, f.cur)} ✓`);
     };
     if (ex) armDelete($('#f-del'), () => { put('expenses', {...ex, deleted:true}); closeSheet(); render(); toast('Dépense supprimée'); });
@@ -753,6 +864,131 @@ function openCat(id) {
   });
 }
 
+// ---------- Retrait au distributeur ou change
+function openTransfer(id) {
+  const ex = id ? D.transfers[id] : null;
+  const s = curTrip(); const st = s !== 'all' ? trip(s) : null;
+  const defCur = P.lastCurTo || (st && st.cur !== 'EUR' ? st.cur : 'USD');
+  const t = ex ? {...ex} : {from: P.lastFrom && (P.lastFrom === 'cash' || acc(P.lastFrom)) ? P.lastFrom : (accs()[0]?.id || 'cash'), curTo: defCur, amtTo:'', curFrom: 'USD', amtFrom:'', date: today(), note:''};
+  if (t.curFrom === 'EUR' && t.from !== 'cash') t.curFrom = 'USD';
+  if (t.from === 'cash' && t.curFrom === t.curTo) t.curFrom = t.curTo === 'USD' ? 'EUR' : 'USD';
+  const isAdj = t.from === 'adjust';
+  const froms = [...accs().map(a => [a.id, `${a.emoji} ${a.name}`]), ['cash','💱 Change de cash']];
+  const num = v => v === '' || v == null ? '' : esc(String(+(+v).toFixed(6)).replace('.', ','));
+  const html = `
+    <div class="lbl2" style="margin-top:4px">${isAdj ? 'Montant ajouté au porte-monnaie' : 'Cash reçu'}</div>
+    <div class="amt-row"><button class="cur-btn" id="t-curto"></button><input class="amt-in num" id="t-amtto" inputmode="decimal" placeholder="0" autocomplete="off" value="${num(t.amtTo)}"></div>
+    ${isAdj ? '' : `<div class="lbl2">Depuis</div>
+    <div class="chips" id="t-from">${froms.map(([id,l]) => `<button class="chip" data-f="${esc(id)}">${esc(l)}</button>`).join('')}</div>
+    <div id="t-acc-box"><div class="group"><div class="field"><label for="t-eur">Débité du compte (€)</label><input id="t-eur" inputmode="decimal" value="${ex && !ex.est && ex.from !== 'cash' ? num(ex.eur) : ''}"></div></div>
+      <p class="small">Le montant exact, frais compris, est dans l'appli de la banque. Laisse vide si tu ne l'as pas encore : Baluchon estime au taux du jour et tu pourras corriger plus tard.</p></div>
+    <div id="t-cash-box"><div class="lbl2">Billets donnés</div><div class="amt-row"><button class="cur-btn" id="t-curfrom"></button><input class="amt-in num" id="t-amtfrom" inputmode="decimal" placeholder="0" autocomplete="off" value="${num(ex && ex.from === 'cash' ? ex.amtFrom : '')}"></div></div>
+    <div class="conv" id="t-conv"></div>`}
+    <div class="group">
+      <div class="field"><input id="t-note" placeholder="Note (ex. ATM BCEL, bureau de change)" value="${esc(t.note)}" style="text-align:left" maxlength="80"></div>
+      <div class="field"><label for="t-date">Date</label><input type="date" id="t-date" value="${esc(t.date)}"></div>
+    </div>
+    <button class="btn" id="t-save">${ex ? 'Enregistrer' : 'Ajouter'}</button>
+    ${ex ? '<button class="btn danger" id="t-del">Supprimer</button>' : ''}`;
+  openSheet(ex ? (isAdj ? 'Ajustement' : 'Modifier') : 'Retrait ou change', html, pn => {
+    const curBtn = (el, c) => { const x = CUR[c] || {f:'💱'}; el.innerHTML = `<span style="font-size:20px">${x.f}</span>${esc(c)}<span style="font-size:11px;color:var(--muted)">▼</span>`; };
+    const calc = () => {
+      const to = parseNum($('#t-amtto').value);
+      if (isAdj) return {to, eur: to > 0 ? to / (walletRate(t.curTo) || rateOf(t.curTo)) : NaN, est: true};
+      if (t.from === 'cash') { const fr = parseNum($('#t-amtfrom').value); return {to, fr, eur: fr > 0 ? fr / (walletRate(t.curFrom) || rateOf(t.curFrom)) : NaN, est: false}; }
+      const e = parseNum($('#t-eur').value);
+      return e > 0 ? {to, eur: e, est: false} : {to, eur: to > 0 ? to / rateOf(t.curTo) : NaN, est: true};
+    };
+    const upd = () => {
+      curBtn($('#t-curto'), t.curTo);
+      if (isAdj) return;
+      pn.querySelectorAll('#t-from .chip').forEach(b => b.classList.toggle('on', b.dataset.f === t.from));
+      $('#t-acc-box').hidden = t.from === 'cash'; $('#t-cash-box').hidden = t.from !== 'cash';
+      curBtn($('#t-curfrom'), t.curFrom);
+      const v = calc();
+      $('#t-eur').placeholder = isFinite(v.to) && v.to > 0 ? '≈ ' + fmtN(v.to / rateOf(t.curTo), 2) : 'facultatif';
+      $('#t-conv').innerHTML = isFinite(v.to) && v.to > 0 && v.eur > 0 ? `<span>Taux obtenu : <b>1 € = ${fmtN(v.to / v.eur, v.to / v.eur > 100 ? 0 : 3)} ${esc(t.curTo)}</b>${v.est ? ' (estimé)' : ''}</span><span>marché : ${fmtN(rateOf(t.curTo), rateOf(t.curTo) > 100 ? 0 : 3)}</span>` : '<span></span>';
+    };
+    $('#t-amtto').oninput = upd;
+    $('#t-curto').onclick = () => pickCurrency(t.curTo, c => { t.curTo = c; upd(); });
+    if (!isAdj) {
+      $('#t-eur').oninput = upd; $('#t-amtfrom').oninput = upd;
+      $('#t-curfrom').onclick = () => pickCurrency(t.curFrom, c => { t.curFrom = c; upd(); });
+      pn.querySelectorAll('#t-from .chip').forEach(b => b.onclick = () => { t.from = b.dataset.f; upd(); });
+    }
+    $('#t-save').onclick = () => {
+      const v = calc();
+      if (!(v.to > 0)) { toast('Indique le montant reçu'); $('#t-amtto').focus(); return; }
+      if (t.from === 'cash') {
+        if (t.curFrom === t.curTo) { toast('Choisis deux devises différentes'); return; }
+        if (!(v.fr > 0)) { toast('Indique les billets donnés'); $('#t-amtfrom').focus(); return; }
+      }
+      const rec = {id: ex ? ex.id : uid(), createdAt: ex ? (ex.createdAt || ex.updatedAt) : now(), from: t.from, to: 'cash', curTo: t.curTo, amtTo: v.to,
+        curFrom: t.from === 'cash' ? t.curFrom : (isAdj ? '' : 'EUR'), amtFrom: t.from === 'cash' ? v.fr : (isAdj ? 0 : v.eur), eur: v.eur, est: v.est,
+        date: $('#t-date').value || today(), note: $('#t-note').value.trim(), trip: ex ? (ex.trip || '') : (s !== 'all' ? s : '')};
+      put('transfers', rec);
+      if (!isAdj) { P.lastFrom = t.from; P.lastCurTo = t.curTo; save(); }
+      closeSheet(); render(); toast(ex ? 'Modifié ✓' : `Ajouté : +${fmt(v.to, t.curTo)} ✓`);
+    };
+    if (ex) armDelete($('#t-del'), () => { put('transfers', {...ex, deleted:true}); closeSheet(); render(); toast('Supprimé'); });
+    upd();
+    if (!ex) setTimeout(() => $('#t-amtto').focus(), 300);
+  });
+}
+
+// ---------- Compter le cash : l'écart devient une dépense « non notée » (ou un ajustement s'il y a plus que prévu)
+function openCount(cur) {
+  const w = wallets()[cur] || {bal:0, rate:null};
+  const d = CUR[cur] ? CUR[cur].d : 2;
+  const theo = +w.bal.toFixed(d);
+  const html = `<p class="small" style="margin-top:0;text-align:center">D'après vos retraits et vos dépenses cash, il devrait vous rester :</p>
+    <div class="bigtheo num">${fmt(theo, cur)}</div>
+    <div class="lbl2">Ce que vous avez vraiment</div>
+    <div class="amt-row"><span class="cur-btn" style="cursor:default">${CUR[cur]?.f || '💱'} ${esc(cur)}</span><input class="amt-in num" id="k-amt" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+    <div class="conv" id="k-diff"><span></span></div>
+    <button class="btn" id="k-save">Enregistrer le comptage</button>
+    <p class="small">S'il manque de l'argent, la différence est ajoutée comme dépense « Cash non noté » dans le carnet en cours, pour que les totaux restent justes. S'il y en a plus (billets que vous aviez déjà, oubli d'un retrait…), c'est ajouté au porte-monnaie sans compter comme dépense.</p>`;
+  openSheet(`Compter le cash ${esc(cur)}`, html, pn => {
+    const diff = () => { const v = parseNum($('#k-amt').value); return isFinite(v) ? +(v - theo).toFixed(d) : NaN; };
+    $('#k-amt').oninput = () => {
+      const x = diff(); const rate = w.rate || rateOf(cur);
+      $('#k-diff').innerHTML = !isFinite(x) ? '<span></span>' : x === 0 ? '<span>✓ Tout est noté</span>' : x < 0 ? `<span>Il manque <b>${fmt(-x, cur)}</b> (≈ ${eur(-x / rate)}) → dépense « Cash non noté »</span>` : `<span>Il y a <b>${fmt(x, cur)}</b> en plus → ajouté au porte-monnaie</span>`;
+    };
+    $('#k-save').onclick = () => {
+      const x = diff();
+      if (!isFinite(x)) { toast('Indique le montant compté'); $('#k-amt').focus(); return; }
+      if (x === 0) { closeSheet(); toast('Parfait, tout est noté ✓'); return; }
+      const rate = w.rate || rateOf(cur);
+      if (x < 0) {
+        const s = curTrip(); const t = s !== 'all' && trip(s) && !trip(s).noDaily ? s : (trips().find(t => !t.noDaily) || trips()[0])?.id;
+        if (!t) { toast('Crée d\'abord un carnet'); return; }
+        put('expenses', {id: uid(), createdAt: now(), trip: t, amt: -x, cur, rate, eur: -x / rate, cat: D.categories['cat-divers'] && !D.categories['cat-divers'].deleted ? 'cat-divers' : (cats()[0]?.id || ''), note: 'Cash non noté (comptage)', pay: 'cash', acc: '', date: today(), days: 1, noDaily: false});
+      } else {
+        put('transfers', {id: uid(), createdAt: now(), from: 'adjust', to: 'cash', curTo: cur, amtTo: x, curFrom: '', amtFrom: 0, eur: x / rate, est: true, date: today(), note: 'Ajustement après comptage', trip: ''});
+      }
+      closeSheet(); render(); toast('Comptage enregistré ✓');
+    };
+    setTimeout(() => $('#k-amt').focus(), 300);
+  });
+}
+
+// ---------- Formulaire compte
+function openAccount(id) {
+  const a = id ? {...D.accounts[id]} : {id: uid(), name:'', emoji:'💳', order: accs().length};
+  const html = `<div class="group">
+      <div class="field"><label for="a-name">Nom</label><input id="a-name" type="text" value="${esc(a.name)}" placeholder="ex. Wise Julie" maxlength="30"></div>
+      <div class="field"><label for="a-em">Emoji</label><input id="a-em" type="text" maxlength="8" value="${esc(a.emoji)}"></div>
+    </div>
+    <div class="emojis" style="margin-top:10px" id="a-ems">${['💳','🏦','🟦','🟪','🟩','🟧','🟥','💶','💷','🪙'].map(e => `<button>${e}</button>`).join('')}</div>
+    <button class="btn" id="a-save">${id ? 'Enregistrer' : 'Créer le compte'}</button>
+    ${id ? '<button class="btn danger" id="a-del">Supprimer ce compte</button><p class="small" style="text-align:center">Les dépenses déjà encodées restent, elles apparaîtront comme « Carte ».</p>' : ''}`;
+  openSheet(id ? 'Modifier le compte' : 'Nouveau compte', html, pn => {
+    pn.querySelectorAll('#a-ems button').forEach(b => b.onclick = () => { $('#a-em').value = b.textContent; });
+    $('#a-save').onclick = () => { a.name = $('#a-name').value.trim(); if (!a.name) { toast('Donne un nom'); return; } a.emoji = $('#a-em').value.trim() || '💳'; put('accounts', a); closeSheet(); render(); toast('Compte enregistré ✓'); };
+    if (id) armDelete($('#a-del'), () => { put('accounts', {...a, deleted:true}); closeSheet(); render(); });
+  });
+}
+
 // ---------- Taux de change
 function openRates() {
   const used = new Set(alive(D.expenses).map(e => e.cur)); trips().forEach(t => used.add(t.cur)); P.recent.forEach(c => used.add(c)); used.delete('EUR');
@@ -786,12 +1022,12 @@ async function shareFile(name, text, type) {
 }
 function stamp() { const d = new Date(); return `${isoDate(d)}_${pad(d.getHours())}h${pad(d.getMinutes())}`; }
 function exportSync() {
-  const payload = JSON.stringify({app:'baluchon', v:1, exportedAt: now(), trips: D.trips, expenses: D.expenses, categories: D.categories, rates: D.rates, ratesAt: D.ratesAt});
+  const payload = JSON.stringify({app:'baluchon', v:1, exportedAt: now(), trips: D.trips, expenses: D.expenses, categories: D.categories, accounts: D.accounts, transfers: D.transfers, rates: D.rates, ratesAt: D.ratesAt});
   shareFile(`baluchon_${stamp()}.json`, payload, 'application/json');
 }
 function mergeData(inc, fromCloud) {
   let added = 0, updated = 0;
-  for (const col of ['trips','expenses','categories']) {
+  for (const col of COLS) {
     const src = inc[col] || {};
     for (const id in src) {
       const r = src[id]; if (!r || typeof r !== 'object' || r.id !== id) continue;
@@ -822,9 +1058,9 @@ $('#file-in').onchange = async e => {
 function exportCSV() {
   const q = v => { const s = String(v ?? ''); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const n = v => String(Math.round(v * 100) / 100).replace('.', ',');
-  const rows = [['Date','Carnet','Catégorie','Description','Montant','Devise','Taux (1 € =)','Montant €','Paiement','Répartir (jours)','Hors moyenne']];
+  const rows = [['Date','Carnet','Catégorie','Description','Montant','Devise','Taux (1 € =)','Montant €','Paiement','Compte','Répartir (jours)','Hors moyenne']];
   alive(D.expenses).filter(e => trip(e.trip) && !trip(e.trip).deleted).sort((a,b) => a.date.localeCompare(b.date)).forEach(e => rows.push([
-    e.date, trip(e.trip).name, cat(e.cat).name, e.note, n(e.amt), e.cur, String(+e.rate.toFixed(6)).replace('.', ','), n(e.eur), e.pay === 'card' ? 'Carte' : 'Cash', e.days || 1, e.noDaily ? 'oui' : ''
+    e.date, trip(e.trip).name, cat(e.cat).name, e.note, n(e.amt), e.cur, String(+e.rate.toFixed(6)).replace('.', ','), n(e.eur), e.pay === 'card' ? 'Carte' : 'Cash', e.pay === 'card' ? (acc(e.acc)?.name || '') : '', e.days || 1, e.noDaily ? 'oui' : ''
   ]));
   shareFile(`baluchon_depenses_${isoDate(new Date())}.csv`, '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n'), 'text/csv');
 }
@@ -889,7 +1125,7 @@ async function syncNow(manual) {
       const res = await fsPost(`${fsBase(c)}/spaces/${encodeURIComponent(c.space)}:runQuery`, q);
       const docs = (res || []).filter(x => x.document).map(x => x.document);
       if (!docs.length) break;
-      const inc = {trips:{}, expenses:{}, categories:{}, rates:{}};
+      const inc = {rates:{}}; COLS.forEach(k => inc[k] = {});
       docs.forEach(d => { const f = d.fields || {}; try {
         const col = f.col.stringValue, rec = JSON.parse(f.data.stringValue);
         if (col === 'rate') inc.rates[f.id.stringValue] = rec; else if (inc[col]) inc[col][rec.id] = rec;
@@ -929,7 +1165,7 @@ async function syncNow(manual) {
 function connectSync(project, space) {
   P.sync = {project, space, last:'', at:0}; SYNC.err = '';
   // Tout ce qui existe déjà sur ce téléphone part vers la base partagée.
-  for (const col of ['trips','expenses','categories']) for (const id in D[col]) if ((D[col][id].updatedAt || 0) > 1) markDirty(col, id);
+  for (const col of COLS) for (const id in D[col]) if ((D[col][id].updatedAt || 0) > 1) markDirty(col, id);
   for (const cc in D.rates) if (D.rates[cc].manual) markDirty('rate', cc);
   save(); closeSheet(); render(); syncNow(true);
 }
