@@ -1162,6 +1162,11 @@ async function syncNow(manual) {
     if (SYNC.again) { SYNC.again = false; setTimeout(() => syncNow(), 500); }
   }
 }
+// 24 caractères : les règles Firebase refusent un espace de moins de 20 caractères.
+function newSpace() {
+  const a = new Uint8Array(24); crypto.getRandomValues(a);
+  return Array.from(a, b => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join('');
+}
 function connectSync(project, space) {
   P.sync = {project, space, last:'', at:0}; SYNC.err = '';
   // Tout ce qui existe déjà sur ce téléphone part vers la base partagée.
@@ -1220,16 +1225,15 @@ function openSyncSetup() {
       <button class="btn" id="sy-new" style="margin-top:4px">Créer notre espace</button></div>`, pn => {
     $('#sy-rcopy').onclick = () => copyText(FIREBASE_RULES, $('#sy-rules'));
     $('#sy-join').onclick = () => {
-      const m = $('#sy-in').value.trim().match(/^baluchon:([a-z0-9-]{4,40}):([A-Za-z0-9]{20,64})$/);
+      const m = $('#sy-in').value.match(/baluchon:\s*([a-z0-9-]{4,40}):\s*([A-Za-z0-9]{1,64})/i);
       if (!m) { toast('Code invalide : il commence par « baluchon: »'); return; }
-      connectSync(m[1], m[2]);
+      if (m[2].length < 20) { toast('Code trop court : renvoie le nouveau code depuis l\'autre téléphone'); return; }
+      connectSync(m[1].toLowerCase(), m[2]);
     };
     $('#sy-new').onclick = () => {
       const p = $('#sy-proj').value.trim().toLowerCase();
       if (!/^[a-z0-9-]{4,40}$/.test(p)) { toast('ID du projet invalide'); return; }
-      const a = new Uint8Array(18); crypto.getRandomValues(a);
-      const space = Array.from(a, b => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[b % 57]).join('');
-      connectSync(p, space);
+      connectSync(p, newSpace());
       setTimeout(openSyncSetup, 400); // affiche directement le code à envoyer à l'autre téléphone
     };
   });
@@ -1237,7 +1241,9 @@ function openSyncSetup() {
 
 // ---------- Démarrage
 render();
-syncNow();
+// Anciens codes de 18 caractères, refusés par la base : on en recrée un valable, les dépenses du téléphone sont gardées.
+if (syncCfg() && P.sync.space.length < 20) connectSync(P.sync.project, newSpace());
+else syncNow();
 window.addEventListener('online', () => { setSync(SYNC.state); syncNow(); });
 window.addEventListener('offline', () => setSync(SYNC.state));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
