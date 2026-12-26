@@ -392,11 +392,14 @@ function scopeExps(scope) {
     return scope === 'all' || e.trip === scope;
   });
 }
+// Une dépense « du … au … » compte une part égale chaque jour (les dépenses hors moyenne restent en une fois).
+const isDaily = e => !e.noDaily && !trip(e.trip).noDaily;
+const spanOf = e => Math.max(1, e.days || 1);
 function stats(scope) {
   const ex = scopeExps(scope);
   const t = scope === 'all' ? null : trip(scope);
   const total = ex.reduce((s,e) => s + e.eur, 0);
-  const daily = ex.filter(e => !e.noDaily && !trip(e.trip).noDaily);
+  const daily = ex.filter(isDaily);
   const td = today();
   let start, end;
   if (t) {
@@ -410,7 +413,7 @@ function stats(scope) {
   if (end < start) end = start;
   const days = diffDays(start, end) + 1;
   const alloc = {};
-  daily.forEach(e => { const n = Math.max(1, e.days || 1); for (let i=0;i<n;i++) { const k = addDays(e.date, i); alloc[k] = (alloc[k]||0) + e.eur/n; } });
+  daily.forEach(e => { const n = spanOf(e); for (let i=0;i<n;i++) { const k = addDays(e.date, i); alloc[k] = (alloc[k]||0) + e.eur/n; } });
   let inRange = 0; for (const k in alloc) if (k >= start && k <= end) inRange += alloc[k];
   const hasDaily = daily.length > 0 && !(t && t.noDaily);
   const byCat = {}, byPay = {cash:0, card:0}, byTrip = {};
@@ -446,6 +449,7 @@ const ACT = {
   switchTrip: () => openTripSwitch(),
   editExp: id => openExpense(id),
   editTrip: id => openTrip(id),
+  toggleNext: () => { showNext = !showNext; render(); },
   newTrip: () => openTrip(),
   goTrip: id => { P.trip = id; save(); setTab('list'); },
   editCat: id => openCat(id),
@@ -499,25 +503,33 @@ function viewList() {
     return h;
   }
   const groups = {};
-  st.ex.forEach(e => (groups[e.date] = groups[e.date] || []).push(e));
-  Object.keys(groups).sort().reverse().forEach(d => {
-    const list = groups[d].sort((a,b) => (b.createdAt||b.updatedAt) - (a.createdAt||a.updatedAt));
-    const tot = list.reduce((s,e) => s + e.eur, 0);
-    h += `<div class="day"><span>${dayLabel(d)}</span><b class="num">${eur(tot)}</b></div><div class="list">`;
-    list.forEach(e => h += itemRow(e, s === 'all'));
-    h += `</div>`;
-  });
+  st.ex.forEach(e => { const n = isDaily(e) ? spanOf(e) : 1; for (let i = 0; i < n; i++) { const k = addDays(e.date, i); (groups[k] = groups[k] || []).push({e, i, n}); } });
+  const td = today(); const keys = Object.keys(groups).sort();
+  const dayBlock = d => {
+    const list = groups[d].sort((a,b) => (b.e.createdAt||b.e.updatedAt) - (a.e.createdAt||a.e.updatedAt));
+    const tot = list.reduce((s,x) => s + x.e.eur / x.n, 0);
+    return `<div class="day"><span>${dayLabel(d)}</span><b class="num">${eur(tot)}</b></div><div class="list">${list.map(x => itemRow(x.e, s === 'all', x.i, x.n)).join('')}</div>`;
+  };
+  const next = keys.filter(d => d > td), past = keys.filter(d => d <= td).reverse();
+  if (next.length) {
+    const sum = next.reduce((m,d) => m + groups[d].reduce((q,x) => q + x.e.eur / x.n, 0), 0);
+    const open = showNext || !past.length;
+    h += `<div class="list" style="margin-top:14px"><button class="item" data-act="toggleNext" aria-expanded="${open}"><span class="ic">📅</span><span class="mid"><div class="t">À venir</div><div class="s">${next.length} jour${next.length>1?'s':''} déjà encodé${next.length>1?'s':''} · ${open ? 'masquer' : 'voir'}</div></span><span class="amt num"><b>${eur(sum)}</b></span></button></div>`;
+    if (open) next.reverse().forEach(d => h += dayBlock(d));
+  }
+  past.forEach(d => h += dayBlock(d));
   return h;
 }
-function itemRow(e, showTrip) {
+let showNext = false;
+function itemRow(e, showTrip, i = 0, n = 1) {
   const c = cat(e.cat); const t = trip(e.trip);
   const sub = [showTrip ? `${t.emoji} ${t.name}` : c.name, payLabel(e)];
-  if (e.days > 1) sub.push(`÷ ${e.days} j`);
+  if (n > 1) sub.unshift(`jour ${i+1}/${n} · total ${fmt(e.amt, e.cur)}`);
   if (e.noDaily) sub.push('hors moy.');
   return `<button class="item" data-act="editExp" data-id="${esc(e.id)}">
     <span class="ic" style="background:${esc(c.color)}26">${esc(c.emoji)}</span>
     <span class="mid"><div class="t">${esc(e.note || c.name)}</div><div class="s">${esc(sub.join(' · '))}</div></span>
-    <span class="amt num"><b>${e.cur === 'EUR' ? eur(e.eur) : fmt(e.amt, e.cur)}</b>${e.cur !== 'EUR' ? `<span>${eur(e.eur)}</span>` : ''}</span></button>`;
+    <span class="amt num"><b>${e.cur === 'EUR' ? eur(e.eur / n) : fmt(e.amt / n, e.cur)}</b>${e.cur !== 'EUR' ? `<span>${eur(e.eur / n)}</span>` : ''}</span></button>`;
 }
 
 // ---------- Vue : stats
@@ -711,14 +723,15 @@ function openExpense(id) {
     <div class="cats" id="f-cats">${cats().concat(ex && D.categories[ex.cat]?.deleted ? [D.categories[ex.cat]] : []).map(c => `<button class="cat ${f.cat===c.id?'on':''}" data-c="${esc(c.id)}"><span class="ic" style="background:${esc(c.color)}26">${esc(c.emoji)}</span>${esc(c.name)}</button>`).join('')}</div>
     <div class="group">
       <div class="field"><input id="f-note" placeholder="Description (facultatif)" value="${esc(f.note)}" style="text-align:left" maxlength="80"></div>
-      <div class="field"><label for="f-date">Date</label><input type="date" id="f-date" value="${esc(f.date)}"></div>
+      <div class="field"><label for="f-date">Du</label><input type="date" id="f-date" value="${esc(f.date)}"></div>
+      <div class="field"><label for="f-end">Au</label><input type="date" id="f-end" value="${esc(addDays(f.date, spanOf(f) - 1))}"></div>
+      <div class="field" id="f-span-row" hidden><span class="fl" id="f-days"></span><b class="num" id="f-per"></b></div>
       <div class="field"><label for="f-trip">Carnet</label><select id="f-trip">${trips().map(t => `<option value="${esc(t.id)}" ${t.id===f.trip?'selected':''}>${esc(t.emoji+' '+t.name)}</option>`).join('')}</select></div>
     </div>
     <div class="group">
-      <div class="field"><span class="fl">Répartir sur</span><div class="stepper"><button id="f-dm">−</button><b id="f-days" class="num"></b><button id="f-dp">+</button></div></div>
       <div class="field"><span class="fl">Hors moyenne par jour</span><label class="sw"><input type="checkbox" id="f-nd" ${f.noDaily?'checked':''}><span></span></label></div>
     </div>
-    <p class="small">« Répartir » : un hôtel de 4 nuits payé en une fois compte ¼ par jour. « Hors moyenne » : compté dans le total mais pas dans le budget par jour (visa, gros achat…).</p>
+    <p class="small">« Du… au… » : la dépense est divisée en parts égales sur tous ces jours, le dernier compris. « Hors moyenne » : compté dans le total mais pas dans le budget par jour (visa, gros achat…), et affiché en une fois.</p>
     <button class="btn" id="f-save">${ex ? 'Enregistrer' : 'Ajouter la dépense'}</button>
     ${ex ? '<button class="btn danger" id="f-del">Supprimer cette dépense</button>' : ''}`;
   openSheet(ex ? 'Modifier la dépense' : 'Nouvelle dépense', html, pn => {
@@ -732,7 +745,9 @@ function openExpense(id) {
       const src = rateManual ? '' : (wr ? ' · taux de vos retraits' : '');
       $('#f-conv').innerHTML = f.cur === 'EUR' ? '<span></span>' : `<span>${conv}${src}</span><button class="link" id="f-rl">1 € = ${fmtN(f.rate, f.rate > 100 ? 0 : 4)} ${esc(f.cur)} ✎</button>`;
       const rl = $('#f-rl'); if (rl) rl.onclick = () => { $('#f-rate-box').hidden = false; $('#f-rate').value = String(+f.rate.toFixed(6)).replace('.', ','); $('#f-rate-c').textContent = f.cur; $('#f-rate').focus(); };
-      $('#f-days').textContent = f.days > 1 ? `${f.days} jours` : '1 jour';
+      $('#f-span-row').hidden = f.days < 2;
+      $('#f-days').textContent = `Divisé sur ${f.days} jours`;
+      $('#f-per').textContent = isFinite(v) ? `${fmt(v / f.days, f.cur)} / jour` : '';
       pn.querySelectorAll('#f-pay button').forEach(b => b.classList.toggle('on', b.dataset.p === f.acc));
     };
     amtIn.oninput = upd;
@@ -740,16 +755,19 @@ function openExpense(id) {
     $('#f-cur').onclick = () => pickCurrency(f.cur, c => { f.cur = c; f.rate = rateFor(c, f.acc); rateManual = false; $('#f-rate-box').hidden = true; upd(); });
     pn.querySelectorAll('#f-cats .cat').forEach(b => b.onclick = () => { f.cat = b.dataset.c; pn.querySelectorAll('#f-cats .cat').forEach(x => x.classList.toggle('on', x === b)); });
     pn.querySelectorAll('#f-pay button').forEach(b => b.onclick = () => { f.acc = b.dataset.p; if (!rateManual) { f.rate = rateFor(f.cur, f.acc); $('#f-rate-box').hidden = true; } upd(); });
-    $('#f-dm').onclick = () => { f.days = Math.max(1, f.days - 1); upd(); };
-    $('#f-dp').onclick = () => { f.days = Math.min(60, f.days + 1); upd(); };
+    f.days = spanOf(f);
+    // Changer « Du » décale « Au » pour garder la même durée.
+    $('#f-date').onchange = e => { if (!e.target.value) return; f.date = e.target.value; $('#f-end').value = addDays(f.date, f.days - 1); upd(); };
+    $('#f-end').onchange = e => { if (!e.target.value) return; f.days = Math.min(366, Math.max(1, diffDays(f.date, e.target.value) + 1)); upd(); };
     $('#f-trip').onchange = e => { f.trip = e.target.value; if (!ex && !amtIn.value) { f.cur = P.lastCur[f.trip] || trip(f.trip).cur; f.rate = rateFor(f.cur, f.acc); rateManual = false; upd(); } };
     $('#f-save').onclick = () => {
       const v = parseNum(amtIn.value);
       if (!(v > 0)) { toast('Indique un montant'); amtIn.focus(); return; }
       if (!f.cat) { toast('Choisis une catégorie'); return; }
+      if ($('#f-end').value && $('#f-end').value < f.date) { toast('La date « Au » est avant la date « Du »'); return; }
       const rec = {id: ex ? ex.id : uid(), createdAt: ex ? (ex.createdAt || ex.updatedAt) : now(), trip: f.trip, amt: v, cur: f.cur, rate: f.rate, eur: v / f.rate,
         cat: f.cat, note: $('#f-note').value.trim(), pay: f.acc === 'cash' ? 'cash' : 'card', acc: f.acc === 'cash' || f.acc === 'card' ? '' : f.acc,
-        date: $('#f-date').value || today(), days: f.days, noDaily: $('#f-nd').checked};
+        date: f.date, days: f.days, noDaily: $('#f-nd').checked};
       put('expenses', rec);
       P.lastCur[f.trip] = f.cur; if (f.acc !== 'card') P.pay = f.acc; P.recent = [f.cur, ...P.recent.filter(c => c !== f.cur)].slice(0, 5); save();
       closeSheet(); render(); toast(ex ? 'Dépense modifiée ✓' : `Ajouté : ${fmt(v, f.cur)} ✓`);
