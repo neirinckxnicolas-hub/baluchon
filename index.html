@@ -711,6 +711,7 @@ function openExpense(id) {
   f.acc = ex ? (ex.pay === 'card' ? (ex.acc || 'card') : 'cash') : (P.pay === 'cash' || acc(P.pay) ? P.pay : 'cash');
   f.rate = ex ? ex.rate : rateFor(f.cur, f.acc);
   let rateManual = !!ex;
+  if (ex && ex.debit) { f.rate = rateFor(f.cur, f.acc); rateManual = false; } // si on vide « Débité », on revient à l'estimation
   const payOpts = [['cash','💵 Cash'], ...accs().map(a => [a.id, `${a.emoji} ${a.name}`])];
   if (f.acc === 'card') payOpts.push(['card','💳 Carte']);
   const html = `
@@ -719,6 +720,8 @@ function openExpense(id) {
     <div id="f-rate-box" hidden class="rate-edit"><span>1 € =</span><input id="f-rate" inputmode="decimal"><span id="f-rate-c"></span></div>
     <div class="lbl2">Payé avec</div>
     <div class="chips" id="f-pay">${payOpts.map(([id,l]) => `<button class="chip" data-p="${esc(id)}">${esc(l)}</button>`).join('')}</div>
+    <div id="f-debit-box" hidden><div class="group"><div class="field"><label for="f-debit">Débité (€)</label><input id="f-debit" inputmode="decimal" autocomplete="off" value="${ex && ex.debit ? esc(String(+ex.eur.toFixed(2)).replace('.', ',')) : ''}"></div></div>
+      <p class="small">Facultatif : le montant exact dans l'appli de la banque, frais compris. Laisse vide pour une estimation.</p></div>
     <div class="lbl2">Catégorie</div>
     <div class="cats" id="f-cats">${cats().concat(ex && D.categories[ex.cat]?.deleted ? [D.categories[ex.cat]] : []).map(c => `<button class="cat ${f.cat===c.id?'on':''}" data-c="${esc(c.id)}"><span class="ic" style="background:${esc(c.color)}26">${esc(c.emoji)}</span>${esc(c.name)}</button>`).join('')}</div>
     <div class="group">
@@ -736,6 +739,8 @@ function openExpense(id) {
     ${ex ? '<button class="btn danger" id="f-del">Supprimer cette dépense</button>' : ''}`;
   openSheet(ex ? 'Modifier la dépense' : 'Nouvelle dépense', html, pn => {
     const amtIn = $('#f-amt');
+    // Montant réellement débité, seulement pour un paiement par carte dans une autre devise que l'euro
+    const debit = () => { if (f.acc === 'cash' || f.cur === 'EUR') return 0; const d = parseNum($('#f-debit').value); return d > 0 ? d : 0; };
     const upd = () => {
       const c = CUR[f.cur] || {f:'💱', c:f.cur};
       $('#f-cur').innerHTML = `<span style="font-size:20px">${c.f}</span>${esc(f.cur)}<span style="font-size:11px;color:var(--muted)">▼</span>`;
@@ -744,13 +749,18 @@ function openExpense(id) {
       const wr = f.acc === 'cash' && walletRate(f.cur);
       const src = rateManual ? '' : (wr ? ' · taux de vos retraits' : '');
       $('#f-conv').innerHTML = f.cur === 'EUR' ? '<span></span>' : `<span>${conv}${src}</span><button class="link" id="f-rl">1 € = ${fmtN(f.rate, f.rate > 100 ? 0 : 4)} ${esc(f.cur)} ✎</button>`;
+      const db = debit();
+      $('#f-debit-box').hidden = f.acc === 'cash' || f.cur === 'EUR';
+      $('#f-debit').placeholder = isFinite(v) && v > 0 ? '≈ ' + fmtN(v / f.rate, 2) : 'facultatif';
+      if (db) { const x = v / db, d = z => fmtN(z, z > 100 ? 0 : 4); $('#f-rate-box').hidden = true;
+        $('#f-conv').innerHTML = `<span><b>${eur(db)}</b> débités</span><span>${v > 0 ? `1 € = ${d(x)} ${esc(f.cur)} · marché ${d(rateOf(f.cur))}` : ''}</span>`; }
       const rl = $('#f-rl'); if (rl) rl.onclick = () => { $('#f-rate-box').hidden = false; $('#f-rate').value = String(+f.rate.toFixed(6)).replace('.', ','); $('#f-rate-c').textContent = f.cur; $('#f-rate').focus(); };
       $('#f-span-row').hidden = f.days < 2;
       $('#f-days').textContent = `Divisé sur ${f.days} jours`;
       $('#f-per').textContent = isFinite(v) ? `${fmt(v / f.days, f.cur)} / jour` : '';
       pn.querySelectorAll('#f-pay button').forEach(b => b.classList.toggle('on', b.dataset.p === f.acc));
     };
-    amtIn.oninput = upd;
+    amtIn.oninput = upd; $('#f-debit').oninput = upd;
     $('#f-rate').oninput = e => { const v = parseNum(e.target.value); if (v > 0) { f.rate = v; rateManual = true; const keep = $('#f-rate-box'); upd(); keep.hidden = false; } };
     $('#f-cur').onclick = () => pickCurrency(f.cur, c => { f.cur = c; f.rate = rateFor(c, f.acc); rateManual = false; $('#f-rate-box').hidden = true; upd(); });
     pn.querySelectorAll('#f-cats .cat').forEach(b => b.onclick = () => { f.cat = b.dataset.c; pn.querySelectorAll('#f-cats .cat').forEach(x => x.classList.toggle('on', x === b)); });
@@ -765,7 +775,8 @@ function openExpense(id) {
       if (!(v > 0)) { toast('Indique un montant'); amtIn.focus(); return; }
       if (!f.cat) { toast('Choisis une catégorie'); return; }
       if ($('#f-end').value && $('#f-end').value < f.date) { toast('La date « Au » est avant la date « Du »'); return; }
-      const rec = {id: ex ? ex.id : uid(), createdAt: ex ? (ex.createdAt || ex.updatedAt) : now(), trip: f.trip, amt: v, cur: f.cur, rate: f.rate, eur: v / f.rate,
+      const db = debit();
+      const rec = {id: ex ? ex.id : uid(), createdAt: ex ? (ex.createdAt || ex.updatedAt) : now(), trip: f.trip, amt: v, cur: f.cur, rate: db ? v / db : f.rate, eur: db || v / f.rate, debit: !!db,
         cat: f.cat, note: $('#f-note').value.trim(), pay: f.acc === 'cash' ? 'cash' : 'card', acc: f.acc === 'cash' || f.acc === 'card' ? '' : f.acc,
         date: f.date, days: f.days, noDaily: $('#f-nd').checked};
       put('expenses', rec);
