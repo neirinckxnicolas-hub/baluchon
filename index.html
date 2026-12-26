@@ -521,6 +521,7 @@ function viewList() {
   return h;
 }
 let showNext = false;
+const VERSION = 7; // à augmenter en même temps que CACHE dans sw.js
 function itemRow(e, showTrip, i = 0, n = 1) {
   const c = cat(e.cat); const t = trip(e.trip);
   const sub = [showTrip ? `${t.emoji} ${t.name}` : c.name, payLabel(e)];
@@ -683,7 +684,7 @@ function viewSettings() {
   </div>
   <div class="set-sec">Aide</div>
   <div class="group"><button class="set-btn" data-act="help"><span class="em">📲</span><span class="mid">Installer sur le téléphone</span><span class="chev">›</span></button></div>
-  <p class="small" style="text-align:center;margin-top:24px">Baluchon · toutes les données restent sur ce téléphone</p>`;
+  <p class="small" style="text-align:center;margin-top:24px">Baluchon · version ${VERSION}</p>`;
 }
 
 // ---------- Feuilles (bottom sheets)
@@ -1277,7 +1278,18 @@ window.addEventListener('online', () => { setSync(SYNC.state); syncNow(); });
 window.addEventListener('offline', () => setSync(SYNC.state));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
 setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 60000);
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  // Mise à jour automatique : on cherche une nouvelle version à chaque retour dans l'appli, puis on recharge
+  // la page dès qu'elle est installée (jamais pendant qu'un formulaire est ouvert).
+  const had = !!navigator.serviceWorker.controller; let fresh = false;
+  const reloadIfIdle = () => { if (fresh && !sheet.classList.contains('open')) { fresh = false; location.reload(); } };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { fresh = true; reloadIfIdle(); } });
+  setInterval(reloadIfIdle, 3000);
+  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(reg => {
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
 if (!D.ratesAt || now() - D.ratesAt > 12 * 3600e3) refreshRates(false).then(() => render());
 window.addEventListener('online', () => refreshRates(false));
 </script>
